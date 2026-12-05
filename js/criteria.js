@@ -2,33 +2,20 @@
  * Criteria registry — every design value the tools use lives here, with its source.
  * UI and formula code must not hard-code design values; read them from FST.criteria.
  *
- * Edition policy: Transportation & Street Technical Standards (TSTS), 2025 edition
- * (adopted 2025-07-01). Ch. 3 and Ch. 7 carry 2024-07-01 dates within that edition.
- * Values with `verify: true` were read from TDOT drawings via text extraction and must be
- * checked against the drawing graphic before public release (see About tab).
+ * Sources: AASHTO Green Book (7th ed., 2018) design equations and constants; FHWA HEC-22 and
+ * the MUTCD (11th ed.); TDOT Roadway Design Guidelines Ch. 2, Highway System Access Manual
+ * Vol. 3 and Standard Drawings S-CZ-1 / S-PL-1. Values with `verify: true` were read from TDOT
+ * drawings via text extraction and must be checked against the drawing sheets (see About tab).
  */
 window.FST = window.FST || {};
 
 FST.sources = {
-  tsts: {
-    short: 'TSTS 2025',
-    name: 'Transportation & Street Technical Standards (TSTS)',
-    note: 'Published by the City of Franklin, Tennessee. This tool is independent and is not affiliated with or endorsed by the City.',
-    edition: '2025 edition, adopted 2025-07-01',
-    url: 'https://www.franklintn.gov/'
-  },
-  tsd: {
-    short: 'TSTS Typical Sections',
-    name: 'TSTS Typical Street Sections TS-1 to TS-7',
-    edition: 'Dated 7/1/2021, published with the 2025 edition',
-    url: 'https://www.franklintn.gov/'
-  },
   gb: {
     short: 'AASHTO GB 7th',
     name: 'AASHTO, A Policy on Geometric Design of Highways and Streets ("Green Book")',
     edition: '7th edition, 2018',
     url: 'https://store.transportation.org/',
-    note: 'Copyrighted. This tool computes values from the published design equations and cites the section; AASHTO tables are not reproduced.'
+    note: 'Copyrighted. This tool computes values from the published design equations and constants and cites the section; AASHTO tables are not reproduced.'
   },
   rdg: {
     short: 'AASHTO RDG',
@@ -42,6 +29,12 @@ FST.sources = {
     name: 'FHWA Manual on Uniform Traffic Control Devices',
     edition: '11th edition, December 2023',
     url: 'https://mutcd.fhwa.dot.gov/'
+  },
+  hec22: {
+    short: 'FHWA HEC-22',
+    name: 'FHWA Hydraulic Engineering Circular No. 22, Urban Drainage Design Manual (FHWA-NHI-10-009)',
+    edition: '3rd edition, 2009 (revised 2013)',
+    url: 'https://www.fhwa.dot.gov/engineering/hydraulics/library_listing.cfm'
   },
   hsam: {
     short: 'TDOT HSAM Vol. 3',
@@ -66,215 +59,45 @@ FST.sources = {
     name: 'TDOT Standard Drawing S-PL-1, Safety Plan — Length of Need for Barrier',
     edition: 'Rev. 03-01-2023',
     url: 'https://www.tn.gov/content/dam/tn/tdot/engineering-production-support/documents/standard-drawings/roadway-standard-drawings/current/safety-design-and-fences/clear-zone-and-safety-plans/SPL1.pdf'
-  },
-  hec22: {
-    short: 'FHWA HEC-22',
-    name: 'FHWA Hydraulic Engineering Circular 22, Urban Drainage Design Manual',
-    edition: 'Current edition (uniform-gutter and Manning equations)',
-    url: 'https://www.fhwa.dot.gov/engineering/hydraulics/library_listing.cfm'
   }
 };
 
-/* Street classifications. Column order follows TSTS Tables 2.3(1) and 2.3(2). */
-FST.classes = [
-  {
-    id: 'majArt', name: 'Major Arterial', group: 'arterial',
-    designSpeed: 50, posted: 45,
-    ssd: 425, psd: 1835,
-    rmin: { nc: 1391, e02: 1011, e04: 905 }, emax: 0.04, superAllowed: true,
-    minTangent: 200, maxGrade: 6, minGutter: 0.5, kCrest: 84, kSag: 96,
-    signalApproach: { grade: 2, length: 500 },
-    spacing: { signal: 2640, unsignal: 1200, hvDriveway: 800, lvDrivewayToInt: 250, lvDriveway: 250 },
-    lane: 12, median: 40, curb: 'Vertical', bike: 5, parking: null, sidewalk: 6, sidewalkNote: "6' or 8'", mup: 12, grass: 6,
-    leftReq: 'Yes', rightReq: 'Yes', adt: '>35,000',
-    arc: { res: 400, com: 400 }, parkingAllowed: false, cdsAllowed: false,
-    vehicle: 'P, S-40 transit bus, SU, school bus and WB-67 turn in lane without tracking onto curb',
-    tableTS: 'TS-1', storm: 'arterial'
-  },
-  {
-    id: 'minArt', name: 'Minor Arterial', group: 'arterial',
-    designSpeed: 45, posted: 40,
-    ssd: 360, psd: 1625,
-    rmin: { nc: 1039, e02: 794, e04: 711 }, emax: 0.04, superAllowed: true,
-    minTangent: 150, maxGrade: 7, minGutter: 0.5, kCrest: 61, kSag: 79,
-    signalApproach: { grade: 2, length: 500 },
-    spacing: { signal: 1320, unsignal: 600, hvDriveway: 600, lvDrivewayToInt: 250, lvDriveway: 250 },
-    lane: 12, median: 36, curb: 'Vertical', bike: 5, parking: null, sidewalk: 6, sidewalkNote: "6' or 8'", mup: 12, grass: 6,
-    leftReq: 'Yes', rightReq: 'Yes', adt: '20,000–35,000',
-    arc: { res: 300, com: 300 }, parkingAllowed: false, cdsAllowed: false,
-    vehicle: 'P, S-40 transit bus, SU, school bus and WB-67 turn in lane without tracking onto curb',
-    tableTS: 'TS-2', storm: 'arterial'
-  },
-  {
-    id: 'majCol', name: 'Major Collector', group: 'collector',
-    designSpeed: 40, posted: 35,
-    ssd: 305, psd: 1470,
-    rmin: { nc: 762, e02: 593, e04: 533 }, emax: 0.04, superAllowed: true,
-    minTangent: 150, maxGrade: 8, minGutter: 0.5, kCrest: 44, kSag: 64,
-    signalApproach: { grade: 3, length: 400 },
-    spacing: { signal: 1320, unsignal: 300, hvDriveway: 300, lvDrivewayToInt: 230, lvDriveway: 150 },
-    lane: 12, median: 30, curb: 'Vertical', bike: 5, parking: null, sidewalk: 6, sidewalkNote: "6' or 8'", mup: 12, grass: 6,
-    leftReq: 'Yes', rightReq: 'Maybe', adt: '15,000–20,000',
-    arc: { res: 250, com: 300 }, parkingAllowed: false, cdsAllowed: false,
-    vehicle: 'P, S-40 transit bus, SU, school bus and WB-62 turn in lane without tracking onto curb',
-    tableTS: 'TS-3', storm: 'collector'
-  },
-  {
-    id: 'minCol', name: 'Minor Collector', group: 'collector',
-    designSpeed: 35, posted: 30,
-    ssd: 250, psd: 1280,
-    rmin: { nc: 510, e02: 408, e04: 371 }, emax: 0.04, superAllowed: true,
-    minTangent: 100, maxGrade: 8, minGutter: 0.5, kCrest: 29, kSag: 49,
-    signalApproach: { grade: 3, length: 300 },
-    spacing: { signal: null, unsignal: 300, hvDriveway: 300, lvDrivewayToInt: 230, lvDriveway: 150 },
-    lane: 12, median: null, curb: 'Vertical', bike: 5, parking: 8, sidewalk: 6, sidewalkNote: "6' or 8'", mup: 12, grass: 6,
-    leftReq: 'Yes', rightReq: 'Maybe', adt: '10,000–15,000',
-    arc: { res: 250, com: 250 }, parkingAllowed: true, cdsAllowed: false,
-    vehicle: 'P, SU, school bus turn in lane; WB-50 may use full width without tracking onto curb',
-    tableTS: 'TS-4', storm: 'collector'
-  },
-  {
-    id: 'hvLocal', name: 'High Volume Local', group: 'local',
-    designSpeed: 30, posted: 25,
-    ssd: 200, psd: null,
-    rmin: { nc: 333, e02: null, e04: null }, emax: null, superAllowed: false,
-    minTangent: 100, maxGrade: 8, minGutter: 0.5, kCrest: 19, kSag: 37,
-    signalApproach: { grade: 4, length: 200 },
-    spacing: { signal: null, unsignal: 200, hvDriveway: 200, lvDrivewayToInt: 125, lvDriveway: 50 },
-    lane: 12, median: null, curb: 'Vertical', bike: null, parking: 8, sidewalk: 5, sidewalkNote: "5'", mup: null, grass: 6,
-    leftReq: 'Yes', rightReq: 'No', adt: '2,000–5,000',
-    arc: { res: 100, com: 200 }, parkingAllowed: true, cdsAllowed: true,
-    vehicle: 'P, SU-30, school bus turn in lane; WB-50 may use full width without tracking onto curb',
-    tableTS: 'TS-5', storm: 'local'
-  },
-  {
-    id: 'lvLocal', name: 'Low Volume Local', group: 'local',
-    designSpeed: 25, posted: 25, postedNote: '25 or 20',
-    ssd: 115, psd: null,
-    rmin: { nc: 70, e02: null, e04: null }, emax: null, superAllowed: false,
-    minTangent: 20, maxGrade: 10, minGutter: 0.5, minGutterNote: '0.5–1.0', kCrest: 7, kSag: 17,
-    signalApproach: { grade: 4, length: 100 },
-    spacing: { signal: null, unsignal: 200, hvDriveway: 200, lvDrivewayToInt: 50, lvDriveway: 20 },
-    lane: 11, median: null, curb: 'Vertical or Mountable', bike: null, parking: 8, sidewalk: 5, sidewalkNote: "5'", mup: null, grass: 6,
-    leftReq: 'Yes', rightReq: 'No', adt: '<2,000',
-    arc: { res: 100, com: 200 }, parkingAllowed: true, cdsAllowed: true,
-    vehicle: 'P, SU-30, school bus turn in lane; WB-50 may use full width without tracking onto curb',
-    tableTS: 'TS-6', storm: 'local'
-  },
-  {
-    id: 'alley', name: 'Alley / Mews', group: 'alley',
-    designSpeed: 15, posted: 15,
-    ssd: 80, psd: null,
-    rmin: { nc: 55, e02: null, e04: null }, emax: null, superAllowed: false,
-    minTangent: 0, maxGrade: 8, minGutter: 1.0, kCrest: 7, kSag: 17,
-    signalApproach: null,
-    spacing: { signal: null, unsignal: null, hvDriveway: null, lvDrivewayToInt: 40, lvDriveway: 10 },
-    lane: null, median: null, curb: 'Ribbon/curb per TS-7', bike: null, parking: null, sidewalk: null, mup: null, grass: null,
-    leftReq: 'n/a', rightReq: 'n/a', adt: 'n/a',
-    arc: { res: 100, com: 100 }, parkingAllowed: false, cdsAllowed: false,
-    vehicle: 'Passenger cars and single-unit trucks',
-    tableTS: 'TS-7', storm: 'local'
-  }
-];
-
-/* Typical sections, half-section from centerline outward (feet). From TS-1 to TS-7. */
-FST.sections = {
-  majArt: [
-    { id: 'bike', label: 'With bike lanes', row: 136, left: null,
-      parts: [['median', 20, 'Median (½ of 40\')'], ['mcurb', 2.75, 'Median curb'], ['lane', 12, 'Traffic lane'], ['lane', 12, 'Traffic lane'], ['bike', 5, 'Bike lane'], ['curb', 2.5, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['walk', 6, 'Sidewalk'], ['back', 1.75, 'Back of walk']] },
-    { id: 'mup', label: 'With multi-use trail (trail side)', row: 132,
-      parts: [['median', 20, 'Median (½ of 40\')'], ['mcurb', 2.75, 'Median curb'], ['lane', 12, 'Traffic lane'], ['lane', 12, 'Traffic lane'], ['curb', 2.5, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['mup', 12, 'Multi-use trail'], ['back', 1.75, 'Back of trail']] }
-  ],
-  minArt: [
-    { id: 'bike', label: 'With bike lanes', row: 132,
-      parts: [['median', 18, 'Median (½ of 36\')'], ['mcurb', 2.75, 'Median curb'], ['lane', 12, 'Traffic lane'], ['lane', 12, 'Traffic lane'], ['bike', 5, 'Bike lane'], ['curb', 2.5, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['walk', 6, 'Sidewalk'], ['back', 1.75, 'Back of walk']] },
-    { id: 'mup', label: 'With multi-use trail (trail side)', row: 128,
-      parts: [['median', 18, 'Median (½ of 36\')'], ['mcurb', 2.75, 'Median curb'], ['lane', 12, 'Traffic lane'], ['lane', 12, 'Traffic lane'], ['curb', 2.5, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['mup', 12, 'Multi-use trail'], ['back', 1.75, 'Back of trail']] }
-  ],
-  majCol: [
-    { id: 'bike', label: 'With bike lanes', row: 126,
-      parts: [['median', 15, 'Median (½ of 30\')'], ['mcurb', 2.75, 'Median curb'], ['lane', 12, 'Traffic lane'], ['lane', 12, 'Traffic lane'], ['bike', 5, 'Bike lane'], ['curb', 2.5, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['walk', 6, 'Sidewalk'], ['back', 1.75, 'Back of walk']] },
-    { id: 'mup', label: 'With multi-use trail (trail side)', row: 122,
-      parts: [['median', 15, 'Median (½ of 30\')'], ['mcurb', 2.75, 'Median curb'], ['lane', 12, 'Traffic lane'], ['lane', 12, 'Traffic lane'], ['curb', 2.5, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['mup', 12, 'Multi-use trail'], ['back', 1.75, 'Back of trail']] }
-  ],
-  minCol: [
-    { id: 'bike', label: 'With bike lanes and center turn lane', row: 79,
-      parts: [['twltl', 6, 'Center turn lane (½ of 12\')'], ['lane', 12, 'Traffic lane'], ['bike', 5, 'Bike lane'], ['curb', 2.5, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['walk', 6, 'Sidewalk'], ['back', 2, 'Back of walk (2\' with TWLTL)']] },
-    { id: 'bikeNo', label: 'With bike lanes, no center turn lane', row: 79,
-      parts: [['lane', 12, 'Traffic lane'], ['bike', 5, 'Bike lane'], ['curb', 2.5, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['walk', 6, 'Sidewalk'], ['back', 8, 'Back of walk (8\' without TWLTL)']] },
-    { id: 'mup', label: 'With multi-use trail (trail side)', row: 75,
-      parts: [['twltl', 6, 'Center turn lane (½ of 12\')'], ['lane', 12, 'Traffic lane'], ['curb', 2.5, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['mup', 12, 'Multi-use trail'], ['back', 2, 'Back of trail']] }
-  ],
-  hvLocal: [
-    { id: 'std', label: 'Standard (no center turn lane)', row: 54,
-      parts: [['lane', 12, 'Traffic lane'], ['curb', 2, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['walk', 5, 'Sidewalk'], ['back', 2, 'Back of walk']] },
-    { id: 'twltl', label: 'With center turn lane', row: 66,
-      parts: [['twltl', 6, 'Center turn lane (½ of 12\')'], ['lane', 12, 'Traffic lane'], ['curb', 2, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['walk', 5, 'Sidewalk'], ['back', 2, 'Back of walk']] },
-    { id: 'park', label: 'With on-street parking', row: 54,
-      parts: [['lane', 12, 'Traffic lane'], ['park', 8, 'On-street parking'], ['walk', 7, 'Sidewalk']] }
-  ],
-  lvLocal: [
-    { id: 'std', label: 'Standard', row: 52,
-      parts: [['lane', 11, 'Traffic lane'], ['curb', 2, 'Curb & gutter'], ['grass', 6, 'Grass strip'], ['walk', 5, 'Sidewalk'], ['back', 2, 'Back of walk']] },
-    { id: 'park', label: 'With on-street parking', row: 52,
-      parts: [['lane', 11, 'Traffic lane'], ['park', 8, 'On-street parking'], ['walk', 7, 'Sidewalk']] }
-  ],
-  alley: [
-    { id: 'alley', label: 'Alley', row: 20,
-      parts: [['lane', 8, 'Traffic lane (½ of 16\')'], ['curb', 2, 'Curb']] },
-    { id: 'mews', label: 'Mews', row: 26,
-      parts: [['lane', 11, 'Traffic lane (½ of 22\')'], ['curb', 2, 'Curb']] }
-  ]
+/* Project context: setting and functional class set the default design speed and the
+   TDOT / HEC-22 criteria that depend on class. Default speeds are starting points only. */
+FST.context = {
+  settings: [{ id: 'urban', label: 'Urban' }, { id: 'rural', label: 'Rural' }],
+  classes: [{ id: 'arterial', label: 'Arterial' }, { id: 'collector', label: 'Collector' }, { id: 'local', label: 'Local road or street' }],
+  defaultSpeed: { urban: { arterial: 45, collector: 35, local: 25 }, rural: { arterial: 60, collector: 50, local: 40 } },
+  speeds: [15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70]
 };
 
 FST.criteria = {
-  /* §2.3.8(7) cross slope */
-  crossSlope: { newMin: 2.0, newMax: 2.0, reconMin: 1.5, reconMax: 4.0, cdsMin: 2.0, cdsMax: 5.0 },
-  /* §2.3.9 grades */
-  gradeBreak: { max: 0.40, sagFlowline: 1.0, curbReturn: 3.0 },
-  gutterMinCds: 1.0, cdsMaxGrade: 5.0, intersectionMaxGrade: 3.0,
-  vertClearance: 16.5,
-  /* §2.3.7 cul-de-sacs */
-  cds: { maxLen: 500, maxLenSprinkler: 1000, rowRadius: 65, pavedRadius: 50 },
-  /* §2.3.21 emergency access */
-  fireLane: { width: 20, vertClear: 13.5, gradeMin: 0.5, gradeMax: 10, xsMin: 1.0, xsMax: 4.0 },
-  /* §2.3.13 intersections */
-  intersection: { angleMin: 80, angleMax: 100, laneShiftMax: 2, localJog: 200, localJogCds: 125,
-    curbRadiusRes: 25, curbRadiusCom: 30, localToArterial: 660, oppositeOffset: 125 },
-  medianOpeningSpacing: 600, medianTransitionRadius: 100,
-  /* §2.3.16 parking */
-  parking: { driveway: 6, intersection: 30 },
-  /* §2.3.18 roadside */
-  curbOffsetDesirable: 2,
-  wallGuardDistance: 5,
-  /* §2.3.23 driveways */
-  driveway: {
-    width: { res: [10, 20], nonresOne: [15, 20], nonresTwo: [24, 36] },
-    radius: { res: [5, 15], arterial: [25, 40], collector: [25, 30], local: [10, 25] },
-    maxGradeNear: 8, nearLength: 20, angleTol: 10, angleLength: 25,
-    throat: 30, medianMin: 4, medianMax: 14, ruralWidth: [12, 22],
-    decelTrigger: { daily: 1000, peak: 100 }, decelWidth: 12
+  /* TDOT RDG Ch. 2 §2-101.01: maximum desired superelevation rate; spirals recommended at ≥ 50 mph with e ≥ 3%. */
+  emax: { urban: 0.04, rural: 0.08 },
+  spiral: { speed: 50, e: 0.03 },
+
+  /* FHWA HEC-22 Table 3-1: suggested minimum design frequency (years) and allowable spread.
+     spread: 'half' = ½ driving lane, 'shoulder' = shoulder, 'shoulder3' = shoulder + 3 ft. */
+  hec22Design: {
+    arterial:  { low: { years: 10, spread: 'shoulder3' }, high: { years: 10, spread: 'shoulder' }, sag: { years: 50, spread: 'shoulder3' } },
+    collector: { low: { years: 10, spread: 'half' },      high: { years: 10, spread: 'shoulder' }, sag: { years: 10, spread: 'half' } },
+    local:     { lowAdt: { years: 5, spread: 'half' },    highAdt: { years: 10, spread: 'half' },  sag: { years: 10, spread: 'half' } },
+    speedBreak: 45
   },
-  /* Ch. 3 Table 3.1 design storm frequency (years) */
-  storm: {
-    interstate: { inlet: 50, sewer: 50, culvert: 50, culvertCheck: 100, freeboard: 50, ditch: 50 },
-    arterial:   { inlet: 10, sewer: 10, culvert: 50, culvertCheck: 100, freeboard: 50, ditch: 10 },
-    collector:  { inlet: 10, sewer: 10, culvert: 50, culvertCheck: 100, freeboard: 50, ditch: 10 },
-    local:      { inlet: 10, sewer: 10, culvert: 50, culvertCheck: 100, freeboard: 50, ditch: 10 }
-  },
-  rationalMaxAcres: 100,
-  /* Ch. 3 §3.2.1(3) and Ch. 7 §7.3 storm pipe */
-  pipe: { minDia: 15, minSlope: 0.50, minCover: 24, manningN: 0.013, material: 'RCP, Class III',
-    sizes: [15, 18, 21, 24, 27, 30, 36, 42, 48, 54, 60, 66, 72] },  // standard RCP diameters (ASTM C76)
-  bridgeFreeboard: 1.0,
+
+  /* Storm drain pipe: standard RCP diameters (ASTM C76), Manning n for concrete pipe (HEC-22),
+     minimum full-flow velocity for self-cleansing (HEC-22). Minimum diameter is an agency choice. */
+  pipe: { manningN: 0.013, minVelocity: 3.0, defaultMinDia: 15,
+    sizes: [12, 15, 18, 21, 24, 27, 30, 36, 42, 48, 54, 60, 66, 72] },
 
   /* AASHTO Green Book 7th ed. design constants (equations cited, tables not reproduced) */
   gb: {
     prt: 2.5, decel: 11.2,                 // §3.2.2 SSD
     h1: 3.5, h2: 2.0, headlight: 2.0, beam: 1.0, // §3.4.6 vertical curves
     kCrestDen: 2158,                         // 200(√h1+√h2)²
-    // §3.3 low-speed urban side friction (≤45 mph) and high-speed (50 mph)
-    fLowSpeed: { 15: 0.32, 20: 0.27, 25: 0.23, 30: 0.20, 35: 0.18, 40: 0.16, 45: 0.15, 50: 0.14 },
+    // §3.3.6 maximum side friction f for design (high-speed / Method 5 values); used at all speeds,
+    // which is conservative for low-speed urban streets where AASHTO allows higher f.
+    fLowSpeed: { 15: 0.32, 20: 0.27, 25: 0.23, 30: 0.20, 35: 0.18, 40: 0.16, 45: 0.15, 50: 0.14, 55: 0.13, 60: 0.12, 65: 0.11, 70: 0.10 },
     ncSlope: -0.02,
     // §9.5.3 intersection sight distance time gaps (s), by case and design vehicle
     isd: {
@@ -284,7 +107,11 @@ FST.criteria = {
       F:  { P: 5.5, SU: 6.5, WB: 7.5, perLane: { P: 0.5, SU: 0.7, WB: 0.7 }, gradePerPct: 0, label: 'Case F — Left turn from major road' }
     },
     isdDecisionPoint: 14.5, isdDecisionPointDesirable: 18,
-    sightObstructionHeight: 2.0 // TSTS §2.3.10(2): 24 in above flow line
+    isdEye: 3.5, isdObject: 3.5,           // §9.5.3 driver eye and object heights (ft)
+    // §3.3.8 maximum relative gradient Δ (%) for superelevation runoff, by design speed (equivalent slopes 1:128 to 1:286)
+    relGradient: { 15: 0.78, 20: 0.74, 25: 0.70, 30: 0.66, 35: 0.62, 40: 0.58, 45: 0.54, 50: 0.50, 55: 0.47, 60: 0.45, 65: 0.43, 70: 0.40 },
+    runoffOnTangent: [0.6, 0.8],           // §3.3.8: 60–80% of runoff on the tangent for a simple curve
+    compoundRatio: 1.5                      // §3.3: flatter radius ≤ 1.5 × sharper radius
   },
 
   /* TDOT HSAM Vol. 3 (April 2026) turn lanes */
@@ -351,32 +178,23 @@ FST.criteria = {
      Flat at 3:1 (V/H 0.333) from about 17 ft up. Approximate: check borderline cases on the figure. */
   embankmentCurve: [[3.0, 0.70], [4.2, 0.60], [6.2, 0.505], [8.2, 0.423], [10.9, 0.368], [13.5, 0.341], [17.3, 0.334]],
 
-  /* HEC-22 */
-  hec22: { ku: 0.56, nPavement: 0.016 }
+  /* HEC-22: gutter flow Ku (US), curb-opening length for total interception Ku (US), Eq. 4-2 and 4-22 */
+  hec22: { ku: 0.56, nPavement: 0.016, kuCurb: 0.6, curbExp: 1.8, sqftPerAcre: 43560 }
 };
 
 /* Citation keys used by result rows and chips. */
 FST.cites = {
-  t231: ['tsts', 'Table 2.3(1)'], t232: ['tsts', 'Table 2.3(2)'], t232a: ['tsts', 'Table 2.3(2) note a'],
-  t232b: ['tsts', 'Table 2.3(2) note b'], t233: ['tsts', 'Table 2.3(3)'], t234: ['tsts', 'Table 2.3(4)'],
-  t235: ['tsts', 'Table 2.3(5)'], t236: ['tsts', 'Table 2.3(6)'], t238: ['tsts', 'Table 2.3(8)'], t239: ['tsts', 'Table 2.3(9)'],
-  s15: ['tsts', '§1.5'], s18: ['tsts', '§1.8'],
-  s237: ['tsts', '§2.3.7'], s238: ['tsts', '§2.3.8'], s2387: ['tsts', '§2.3.8(7)'], s2388: ['tsts', '§2.3.8(8)'],
-  s239: ['tsts', '§2.3.9'], s2397: ['tsts', '§2.3.9(7)'], s2310: ['tsts', '§2.3.10'], s2311: ['tsts', '§2.3.11'],
-  s2313: ['tsts', '§2.3.13'], s23138: ['tsts', '§2.3.13(8)'], s23139: ['tsts', '§2.3.13(9)'], s231310: ['tsts', '§2.3.13(10)'],
-  s231311: ['tsts', '§2.3.13(11)'], s2315: ['tsts', '§2.3.15'], s2316: ['tsts', '§2.3.16'], s2318: ['tsts', '§2.3.18'],
-  s2319: ['tsts', '§2.3.19'], s2321: ['tsts', '§2.3.21'], s2323: ['tsts', '§2.3.23'],
-  ts: ['tsd', 'TS-1 to TS-7'],
-  c31: ['tsts', 'Table 3.1'], s3212: ['tsts', '§3.2.1(2)'], s3213: ['tsts', '§3.2.1(3)'], s322: ['tsts', '§3.2.2'],
-  s73: ['tsts', '§7.3'], s738: ['tsts', '§7.3.8'], s74: ['tsts', '§7.4'], s76: ['tsts', '§7.6'], s78: ['tsts', '§7.8'],
-  gbSsd: ['gb', '§3.2.2'], gbVc: ['gb', '§3.4.6'], gbHc: ['gb', '§3.3'], gbHso: ['gb', '§3.3.12'],
+  gbSsd: ['gb', '§3.2.2'], gbVc: ['gb', '§3.4.6'], gbHc: ['gb', '§3.3'], gbSe: ['gb', '§3.3.8'], gbHso: ['gb', '§3.3.12'],
   gbIsd: ['gb', '§9.5.3'], gbTurn: ['gb', '§9.7.2'],
   hsamTurn: ['hsam', 'Turning Lanes'], hsam311: ['hsam', 'Table 3-11'], hsam312: ['hsam', 'Table 3-12'],
   hsamTaper: ['hsam', 'Fig. 3-21'], hsamDrop: ['hsam', 'Fig. 3-22'],
-  mutcdDrop: ['mutcd', 'Table 2C-3'],
+  mutcdDrop: ['mutcd', 'Table 2C-3'], mutcdTaper: ['mutcd', 'lane reduction transitions (L = WS, WS²/60)'],
+  rdg10101: ['tdotRdg', '§2-101.01'], rdg10103: ['tdotRdg', '§2-101.03'], rdg601: ['tdotRdg', '§2-601, Table 2-4'],
+  rdg602: ['tdotRdg', '§2-602, Fig. 2-9'],
   rdg302: ['tdotRdg', '§2-302'], rdg30202: ['tdotRdg', '§2-302.02, Fig. 2-7'], rdg30203: ['tdotRdg', '§2-302.03'],
   rdg30205: ['tdotRdg', '§2-302.05'], rdg30206: ['tdotRdg', '§2-302.06'], rdg30207: ['tdotRdg', '§2-302.07, §2-303'],
   rdg20003: ['tdotRdg', '§2-200.03'], rdg20004: ['tdotRdg', '§2-200.04, Fig. 2-5'],
   scz1: ['scz1', 'Tables A–B'], spl1: ['spl1', 'Tables A–B'],
-  hec22: ['hec22', 'Gutter flow (uniform section)'], hec22m: ['hec22', 'Manning equation']
+  hec22: ['hec22', '§4.3 gutter flow'], hec22t31: ['hec22', 'Table 3-1'], hec22rat: ['hec22', '§3.2 rational method'],
+  hec22inlet: ['hec22', '§4.4 inlets on grade'], hec22spacing: ['hec22', '§4.5 inlet locations'], hec22m: ['hec22', 'Ch. 7 storm drains (Manning)']
 };

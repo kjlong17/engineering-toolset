@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Civil Engineering Tools</title>
-  <meta name="description" content="Engineering reference: design values for street geometry, roadside safety and stormwater from the Transportation & Street Technical Standards (TSTS, 2025 edition) and referenced TDOT, AASHTO, MUTCD and FHWA criteria.">
+  <meta name="description" content="Engineering reference: design values for roadway geometry, roadside safety and stormwater from AASHTO, FHWA (HEC-22, MUTCD) and TDOT criteria.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23175e54'/%3E%3Cpath d='M9 26 L14 6 M23 26 L18 6' stroke='white' stroke-width='2.5'/%3E%3Cpath d='M16 9v3M16 16v3M16 23v3' stroke='%23f5c84c' stroke-width='2'/%3E%3C/svg%3E">
@@ -18,7 +18,7 @@
       <div class="brand">
         <p class="eyebrow">Independent engineering reference</p>
         <h1>Civil Engineering Tools</h1>
-        <p class="edition">Design values from the Transportation &amp; Street Technical Standards (TSTS) — 2025 edition</p>
+        <p class="edition">Design values from AASHTO, FHWA and TDOT criteria</p>
       </div>
       <div class="head-actions">
         <button type="button" class="btn ghost small" id="theme-toggle" title="Switch between automatic, light and dark themes">Theme: auto</button>
@@ -27,17 +27,27 @@
     </div>
   </header>
 
-  <section class="context" aria-label="Street classification">
+  <section class="context" aria-label="Project context">
     <div class="wrap ctx-row">
-      <div class="field ctx-field">
-        <label for="ctx-class">Street classification</label>
-        <select id="ctx-class" aria-describedby="ctx-help"></select>
+      <div class="ctx-fields">
+        <div class="field ctx-field">
+          <label for="ctx-setting">Setting</label>
+          <select id="ctx-setting" aria-describedby="ctx-help"></select>
+        </div>
+        <div class="field ctx-field">
+          <label for="ctx-class">Functional class</label>
+          <select id="ctx-class" aria-describedby="ctx-help"></select>
+        </div>
+        <div class="field ctx-field">
+          <label for="ctx-speed-in">Design speed</label>
+          <select id="ctx-speed-in" aria-describedby="ctx-help"></select>
+        </div>
       </div>
       <dl class="ctx-facts">
-        <div><dt>Speeds</dt><dd id="ctx-speed"></dd></div>
-        <div><dt>Typical section</dt><dd id="ctx-meta"></dd></div>
+        <div><dt>Max. superelevation (TDOT RDG)</dt><dd id="ctx-emax"></dd></div>
+        <div><dt>Inlet design storm (HEC-22)</dt><dd id="ctx-storm"></dd></div>
       </dl>
-      <p class="hint" id="ctx-help">Choosing a classification fills every tool with its TSTS defaults. Change any input to match your design.</p>
+      <p class="hint" id="ctx-help">These fill every tool with starting values. Change any input to match your design.</p>
       <p class="sr-only" role="status" id="ctx-status"></p>
     </div>
   </section>
@@ -50,19 +60,19 @@
 
   <footer class="site-foot">
     <div class="wrap">
-      <p><strong>Engineering reference only.</strong> Results are design values computed from the cited standards for the inputs entered. They do not replace engineering judgment, a sealed design, or review by the approving agency. The adopted Standards and the approving agency's determinations govern. Where standards differ, the more restrictive provision applies (TSTS §1.5).</p>
-      <p>Independent tool. Not affiliated with, produced by or endorsed by the City of Franklin, Tennessee.</p>
+      <p><strong>Engineering reference only.</strong> Results are design values computed from the cited AASHTO, FHWA and TDOT documents for the inputs entered. They do not replace engineering judgment, a sealed design, or review by the approving agency. Local standards and the approving agency's determinations govern where they differ.</p>
+      <p>Independent tool. Not affiliated with, produced by or endorsed by AASHTO, FHWA or TDOT.</p>
       <p>No data you enter leaves this page. Nothing is tracked or stored on a server.</p>
     </div>
   </footer>
 
   <dialog id="disclaimer" aria-labelledby="disclaimer-title">
     <h2 id="disclaimer-title">Before you use these tools</h2>
-    <p>These tools are an engineering reference. For the inputs you enter, they compute design values from the Transportation &amp; Street Technical Standards (TSTS, 2025 edition) and the TDOT, AASHTO, MUTCD and FHWA criteria they reference.</p>
+    <p>These tools are an engineering reference. For the inputs you enter, they compute design values from AASHTO, FHWA (HEC-22 and the MUTCD) and TDOT criteria.</p>
     <ul>
-      <li>This is an independent tool. It is not affiliated with, produced by or endorsed by any city or agency that adopted the Standards.</li>
+      <li>This is an independent tool. It is not affiliated with, produced by or endorsed by AASHTO, FHWA, TDOT or any other agency.</li>
       <li>It does not replace engineering judgment, a sealed design, or the approving agency's review.</li>
-      <li>The adopted Standards, and determinations by the approving agency, control over any result shown here.</li>
+      <li>The standards adopted by the approving agency, including any local standards, and that agency's determinations control over any result shown here.</li>
       <li>Results are provided without warranty. Check every value against the cited source.</li>
     </ul>
     <button type="button" class="btn" id="disclaimer-ok" autofocus>I understand</button>
@@ -74,15 +84,13 @@
   <script src="js/app.js"></script>
   <script src="js/cards/vertical.js"></script>
   <script src="js/cards/horizontal.js"></script>
-  <script src="js/cards/grade.js"></script>
+  <script src="js/cards/superelevation.js"></script>
   <script src="js/cards/isd.js"></script>
   <script src="js/cards/turnlane.js"></script>
   <script src="js/cards/taper.js"></script>
-  <script src="js/cards/spacing.js"></script>
-  <script src="js/cards/section.js"></script>
-  <script src="js/cards/driveway.js"></script>
   <script src="js/cards/guardrail.js"></script>
   <script src="js/cards/gutter.js"></script>
+  <script src="js/cards/inlet.js"></script>
   <script src="js/cards/pipe.js"></script>
   <script src="js/about.js"></script>
 </body>

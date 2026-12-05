@@ -1,27 +1,27 @@
 # Civil Engineering Tools
 
-An engineering reference for street design. For the inputs you enter, each tool gives the standards-based design values for street geometry, roadside safety and stormwater, from the **Transportation & Street Technical Standards (TSTS), 2025 edition** (published by the City of Franklin, Tennessee), and the TDOT, AASHTO, MUTCD and FHWA criteria the Standards reference.
+An engineering reference for roadway design. For the inputs you enter, each tool gives design values for roadway geometry, intersections, roadside safety and stormwater from national and state criteria: the **AASHTO** Green Book and Roadside Design Guide, **FHWA** HEC-22 and the MUTCD, and **TDOT** design guidelines, access manual and standard drawings.
 
-> Engineering reference only. It does not replace engineering judgment, a sealed design, or the approving agency's review. The adopted Standards and the approving agency's determinations govern.
+> Engineering reference only. It does not replace engineering judgment, a sealed design, or the approving agency's review. Local standards and the approving agency's determinations govern where they are more restrictive.
 >
-> Independent tool. Not affiliated with, produced by or endorsed by the City of Franklin, Tennessee.
+> Independent tool. Not affiliated with, produced by or endorsed by AASHTO, FHWA or TDOT.
 
 ## Tools
 
+The project context bar (setting, functional class, design speed) fills each card with starting values.
+
 | Tab | Card | Main sources |
 |---|---|---|
-| Alignment | Vertical curve: SSD, K, minimum length, PVC/PVT and high/low point | TSTS Table 2.3(2), §2.3.9; AASHTO GB §3.2.2, §3.4.6 |
-| Alignment | Horizontal curve: minimum radius, tangents, curve elements, sightline offset | TSTS Tables 2.3(2), 2.3(4), §2.3.8; AASHTO GB §3.3 |
-| Alignment | Grade, grade break and cross slope limits | TSTS Tables 2.3(2), 2.3(5), §2.3.8(7), §2.3.9 |
-| Intersections | Intersection sight distance | TSTS §2.3.10; AASHTO GB §9.5.3 |
-| Intersections | Turn lane need and length | TSTS Table 2.3(1), §2.3.13(8)–(10), §2.3.23(7); TDOT HSAM Vol. 3 Tables 3-11, 3-12 |
-| Intersections | Taper lengths | TSTS §2.3.11; TDOT HSAM Figs. 3-21, 3-22; MUTCD Table 2C-3 |
-| Intersections | Intersection and access spacing | TSTS Table 2.3(2), §2.3.13, §2.3.15, §2.3.16, §2.3.23 |
-| Cross section & access | Typical section widths, cul-de-sac, clearances | TSTS Typical Sections TS-1 to TS-7, Table 2.3(1), §2.3.7, §2.3.21 |
-| Cross section & access | Driveway dimensions and number allowed | TSTS §2.3.23, Tables 2.3(8), 2.3(9) |
-| Roadside safety | Clear zone, shielding need and length of need | TSTS §2.3.18–2.3.19, Ch. 7 §7.8; TDOT S-CZ-1, S-PL-1, RDG §2-200.04 (Fig. 2-5), §2-302 (Fig. 2-7) |
-| Drainage | Design storm, allowable spread and gutter capacity | TSTS Table 3.1, §3.2.1(2), §3.2.2; FHWA HEC-22 |
-| Drainage | Storm sewer pipe size | TSTS §3.2.1(3), Ch. 7 §7.3; Manning |
+| Alignment | Vertical curve: SSD, K, minimum length, PVC/PVT and high/low point | AASHTO GB §3.2.2, §3.4.6 |
+| Alignment | Horizontal curve: minimum radius, compound ratio, curve elements, sightline offset | AASHTO GB §3.3, §3.3.12; TDOT RDG §2-101.01 |
+| Alignment | Superelevation runoff and tangent runout, location relative to the PC, reverse-curve tangent | AASHTO GB §3.3.8; TDOT RDG §2-101.01 |
+| Intersections | Intersection sight distance | AASHTO GB §9.5.3 |
+| Intersections | Turn lane warrant and length | TDOT HSAM Vol. 3 Tables 3-11, 3-12, Fig. 3-21; AASHTO GB §9.7.2 |
+| Intersections | Taper lengths and lane drop | TDOT RDG §2-601, §2-602 (Fig. 2-9, Table 2-4); TDOT HSAM Figs. 3-21, 3-22; MUTCD |
+| Roadside safety | Clear zone, shielding need and length of need | TDOT S-CZ-1, S-PL-1, RDG §2-200.04 (Fig. 2-5), §2-302 (Fig. 2-7) |
+| Drainage | Design frequency, allowable spread and gutter capacity | FHWA HEC-22 Table 3-1, §4.3; TDOT RDG §2-101.03 |
+| Drainage | Inlet spacing on grade (curb-opening inlets) | FHWA HEC-22 §4.4, §4.5 |
+| Drainage | Storm drain pipe size and velocity | FHWA HEC-22 Ch. 7; Manning |
 
 ## How it is built
 
@@ -38,10 +38,11 @@ Serve this folder with any static web server (for example GitHub Pages, or `pyth
 
 ## Tests
 
-Open `tests/formulas.test.html` through the same server. It checks the formulas against published design values (AASHTO stopping and intersection sight distance, K values, TSTS Table 2.3(2) radii, TDOT tables, and Manning and HEC-22 hand calculations).
+Open `tests/formulas.test.html` through the same server. It checks the formulas against published design values (AASHTO stopping and intersection sight distance, K values, radii and superelevation runoff, TDOT tables, and Manning and HEC-22 gutter and inlet hand calculations).
 
 ## Before public release
 
 - Verify the TDOT values transcribed from drawing sheets and not reproduced in RDG Ch. 2: S-CZ-1 Table B (Kcz) and the low-speed urban offsets, and the S-PL-1 runout lengths (especially 20, 25 and 35 mph). S-CZ-1 Table A has been checked against RDG Figure 2-5. These are listed on the About tab.
+- Check the HEC-22 Table 3-1 design frequencies and spreads and the AASHTO maximum relative gradients (GB §3.3.8) against the published documents.
 - Legal review of the terms-of-use text.
 - Screen reader pass with NVDA/VoiceOver (automated axe checks and a keyboard pass were done for v0.3).

@@ -1,14 +1,14 @@
-/* Vertical alignment: design K, minimum curve length and curve geometry from TSTS Table 2.3(2) and AASHTO SSD criteria. */
+/* Vertical alignment: stopping sight distance, design K, minimum curve length and curve geometry (AASHTO GB §3.2.2, §3.4.6). */
 FST.card({
   id: 'vertical', tab: 'align',
   title: 'Vertical curve and stopping sight distance',
-  intro: 'For a design speed and the two tangent grades, gives the governing stopping sight distance, the minimum K and curve length, and the curve geometry. The more restrictive of the TSTS and AASHTO values governs.',
-  cites: ['t232', 't232a', 'gbSsd', 'gbVc', 's239', 's15'],
+  intro: 'For a design speed and the two tangent grades, gives the AASHTO stopping sight distance, the minimum K and curve length, and the curve geometry.',
+  cites: ['gbSsd', 'gbVc'],
   defaults: (c) => ({ V: c.cls.designSpeed, g1: 3, g2: -2, lit: false, L: 0, pviSta: 1000, pviElev: 100 }),
   fields(c, s, set) {
     const u = c.ui;
     return [
-      u.range({ label: 'Design speed', min: 15, max: 60, step: 5, value: s.V, unit: 'mph', onChange: (v) => set('V', v), hint: `TSTS default for ${c.cls.name}: ${c.cls.designSpeed} mph (posted + 5).` }),
+      u.range({ label: 'Design speed', min: 15, max: 70, step: 5, value: s.V, unit: 'mph', onChange: (v) => set('V', v), hint: `Starts at the project design speed (${c.cls.designSpeed} mph).` }),
       u.range({ label: 'Grade in (g1)', min: -10, max: 10, step: 0.1, value: s.g1, unit: '%', onChange: (v) => set('g1', v) }),
       u.range({ label: 'Grade out (g2)', min: -10, max: 10, step: 0.1, value: s.g2, unit: '%', onChange: (v) => set('g2', v) }),
       u.toggle({ label: 'Sag curve has continuous street lighting', checked: s.lit, onChange: (v) => set('lit', v), hint: 'AASHTO allows the comfort criterion instead of headlight sight distance on lit sags.' }),
@@ -24,40 +24,26 @@ FST.card({
     const R = [];
     const sta = (x) => { const n = Math.round(x); const neg = n < 0; const a = Math.abs(n); return `${neg ? '-' : ''}${Math.floor(a / 100)}+${String(a % 100).padStart(2, '0')}`; };
 
-    // TSTS value applies only at the class design speed.
-    const atClassSpeed = s.V === cls.designSpeed;
-    const sGB = f.ssdDesign(s.V);
-    const sTsts = atClassSpeed ? cls.ssd : null;
-    const S = Math.max(sGB, sTsts || 0);
-    const kTsts = atClassSpeed ? (type === 'crest' ? cls.kCrest : cls.kSag) : null;
-    let kGB = f.kDesign(type === 'crest' ? f.kCrest(sGB) : f.kSag(sGB));
+    const S = f.ssdDesign(s.V);
+    let kReq = f.kDesign(type === 'crest' ? f.kCrest(S) : f.kSag(S));
     let comfortUsed = false;
-    if (type === 'sag' && s.lit) { kGB = f.kDesign(f.kComfort(s.V)); comfortUsed = true; }
-    const kReq = Math.max(kGB, kTsts || 0);
-    const lGB = comfortUsed ? kGB * A : f.lengthRequired(type, sGB, A);
-    const lTsts = kTsts ? kTsts * A : 0;
+    if (type === 'sag' && s.lit) { kReq = f.kDesign(f.kComfort(s.V)); comfortUsed = true; }
+    const lGB = comfortUsed ? kReq * A : f.lengthRequired(type, S, A);
     const lMin = 3 * s.V;
-    const lReq = Math.max(lGB, lTsts, lMin);
-    const needCurve = A > C.gradeBreak.max;
+    const lReq = Math.max(lGB, lMin);
+    const needCurve = A > 0;
     const Lmin = Math.ceil(lReq - 1e-9);
     const Luse = needCurve ? Math.max(s.L || 0, f.ceilTo(lReq, 10)) : 0;
 
     R.push(ui.val('Algebraic difference in grade (A)', ui.pct(A), null, `${type === 'crest' ? 'Crest' : 'Sag'} curve.`));
-    R.push(ui.val('Stopping sight distance (governing)', ui.ft(S), ['gbSsd', 't232'], `AASHTO ${ui.ft(sGB)}; TSTS Table 2.3(2) ${sTsts != null ? ui.ft(sTsts) : 'n/a at this speed'}.`));
+    R.push(ui.val('Stopping sight distance (level grade)', ui.ft(S), ['gbSsd'], `Computed ${ui.fmt(f.ssd(s.V), 1)} ft, rounded up to 5 ft.`));
     if (!needCurve) {
-      R.push(ui.val('Vertical curve', 'Not required', ['s239'], `A = ${ui.pct(A)} is within the ${C.gradeBreak.max}% single-point grade break limit.`));
+      R.push(ui.val('Vertical curve', 'Not required', null, 'The grades are equal.'));
     } else {
-      R.push(ui.val(`Minimum K (${type})`, String(kReq), ['t232', 'gbVc'], comfortUsed ? 'Comfort criterion, lit sag.' : `AASHTO ${kGB}; TSTS ${kTsts ?? 'n/a at this speed'}.`));
-      R.push(ui.val('Minimum curve length', ui.ft(Lmin), ['t232', 'gbVc'],
-        `Largest of TSTS K·A ${ui.fmt(lTsts, 0)} ft, AASHTO ${ui.fmt(lGB, 0)} ft and 3V = ${lMin} ft.`));
+      R.push(ui.val(`Minimum K (${type})`, String(kReq), ['gbVc'], comfortUsed ? 'Comfort criterion, K = V²/46.5, for a sag with continuous lighting.' : type === 'crest' ? 'Driver eye 3.5 ft, object 2.0 ft.' : 'Headlight 2.0 ft, 1° upward beam.'));
+      R.push(ui.val('Minimum curve length', ui.ft(Lmin), ['gbVc'],
+        `Larger of the sight distance length ${ui.fmt(lGB, 0)} ft and the appearance minimum 3V = ${lMin} ft.`));
     }
-    if (kTsts != null && kTsts < kGB) {
-      R.push(ui.note(`TSTS K (${kTsts}) is below the AASHTO value (${kGB}) for ${s.V} mph — AASHTO governs`, ['t232a', 's15'], 'Table 2.3(2) note a says the latest Green Book values supersede the table.'));
-    }
-    if (sTsts != null && sTsts < sGB) {
-      R.push(ui.note(`TSTS stopping sight distance (${sTsts} ft) is below AASHTO (${sGB} ft) — AASHTO governs`, ['t232a', 'gbSsd']));
-    }
-    R.push(ui.val(`Maximum tangent grade, ${cls.name}`, ui.pct(cls.maxGrade, 0), ['t235']));
     // Steepest downgrade for either direction of travel.
     const down = Math.min(s.g2, -s.g1, 0);
     if (down < -3) R.push(ui.info(`On a ${ui.pct(Math.abs(down), 1)} downgrade, AASHTO stopping sight distance increases to ${ui.ft(f.ssdDesign(s.V, down))}`, ['gbSsd']));
@@ -69,7 +55,7 @@ FST.card({
       R.push(ui.val('PVT', `Sta. ${sta(vc.pvtSta)}, elev. ${ui.fmt(vc.pvtElev, 2)}`));
       if (vc.turning) {
         R.push(ui.val(`${type === 'crest' ? 'High' : 'Low'} point`, `Sta. ${sta(vc.turning.sta)}, elev. ${ui.fmt(vc.turning.elev, 2)}`, null,
-          `${ui.fmt(vc.turning.x, 1)} ft past the PVC.${type === 'sag' ? ' Place an inlet at the low point (double inlet per §3.2.1(2)).' : ''}`));
+          `${ui.fmt(vc.turning.x, 1)} ft past the PVC.${type === 'sag' ? ' On a curbed street, place a sag inlet (with flanking inlets) at the low point.' : ''}`, type === 'sag' ? ['hec22spacing'] : null));
       }
     }
 
@@ -117,11 +103,10 @@ FST.card({
       legend: ui.legend([['ok', 'Profile with design curve']]),
       results: R,
       basis: [
-        ['Stopping sight distance', `AASHTO: SSD = 1.47·V·t + V²/[30(a/32.2 ± G)], t = ${C.gb.prt} s, a = ${C.gb.decel} ft/s², rounded up to 5 ft → ${sGB} ft at ${s.V} mph. TSTS Table 2.3(2): ${sTsts ?? 'n/a at this speed'} ft.`],
+        ['Stopping sight distance', `AASHTO GB Eq. 3-2: SSD = 1.47·V·t + V²/[30(a/32.2 ± G)], t = ${C.gb.prt} s, a = ${C.gb.decel} ft/s², rounded up to 5 ft → ${S} ft at ${s.V} mph on level grade.`],
         ['Crest K', 'K = S² / 2158 (driver eye 3.5 ft, object 2.0 ft), when S < L. When S > L: L = 2S − 2158/A.'],
         ['Sag K', 'K = S² / (400 + 3.5S) (headlight 2 ft, 1° beam). Lit sags may use comfort K = V²/46.5.'],
-        ['Governing', 'Minimum length is the largest of TSTS K·A, AASHTO and 3V, per §1.5 (more restrictive governs). Layout length is rounded up to 10 ft.'],
-        ['Grade break', `No vertical curve needed if A ≤ ${C.gradeBreak.max}% (§2.3.9(2)); 1.0% at sag flow lines; 3.0% in curb returns.`]
+        ['Minimum length', 'Largest of the sight distance length and 3V (GB §3.4.6 appearance minimum). Layout length is rounded up to 10 ft. Check the agency\'s maximum grade and drainage criteria separately.']
       ]
     };
   }

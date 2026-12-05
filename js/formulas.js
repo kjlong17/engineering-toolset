@@ -89,8 +89,25 @@ FST.f = (function () {
     return { tg, isd: 1.47 * V * tg, design: ceilTo(1.47 * V * tg, 5) };
   }
 
-  /* TSTS §2.3.11 lane transition taper (ft). */
-  const taperTsts = (W, S) => (S <= 40 ? (W * S * S) / 60 : W * S);
+  /* Lane transition / merging taper (ft): L = WS²/60 below 45 mph, L = WS at 45 mph and above
+     (MUTCD lane reduction transitions; TDOT RDG Ch. 2 Fig. 2-9). */
+  const taper = (W, S) => (S < 45 ? (W * S * S) / 60 : W * S);
+
+  /* GB §3.3.8 superelevation runoff, Eq. 3-23 and 3-24.
+     w lane width (ft), n1 lanes rotated, eD design superelevation (%), eNC normal cross slope (%).
+     bw = [1 + 0.5(n1 − 1)] / n1 adjusts for the number of lanes rotated. Δ = maximum relative gradient (%). */
+  function relGradient(V) {
+    const t = C.gb.relGradient, keys = Object.keys(t).map(Number).sort((a, b) => a - b);
+    const k = keys.find((x) => V <= x) ?? keys[keys.length - 1];
+    return t[k];
+  }
+  function runoff(V, w, n1, eD, eNC = 2) {
+    const bw = (1 + 0.5 * (n1 - 1)) / n1;
+    const delta = relGradient(V);
+    const Lr = (w * n1 * eD * bw) / delta;
+    const Lt = eD > 0 ? (eNC / eD) * Lr : 0;
+    return { Lr, Lt, bw, delta };
+  }
   /* TDOT HSAM Fig. 3-21 bay taper: L = WS/3, between 8:1 and 15:1. */
   function bayTaper(W, S) {
     const raw = (W * S) / 3;
@@ -155,12 +172,31 @@ FST.f = (function () {
     return { ratio: y / D, depth: y, V: Q / f.A, surcharged: false, qmax };
   }
 
-  /* Smallest standard pipe size (in) not below minDia whose Manning full-flow capacity carries Q (cfs).
-     TSTS §3.2.1(3): the design flow may not rise above the inside crown. Returns null if no listed size works. */
+  /* Smallest standard pipe size (in) not below minDia whose Manning full-flow capacity carries Q (cfs),
+     so the design flow stays below the crown (HEC-22 Ch. 7 open-channel design). Returns null if no listed size works. */
   function pipeSize(Q, S, n, minDia, sizes = C.pipe.sizes) {
     for (const D of sizes) if (D >= minDia && pipeFull(D, S, n).Q >= Q) return D;
     return null;
   }
+
+  /* HEC-22 Table 3-1 design frequency and allowable spread for a class, speed and location. */
+  function hec22Design(fc, V, sag, highAdt) {
+    const t = C.hec22Design;
+    if (fc === 'local') return sag ? t.local.sag : highAdt ? t.local.highAdt : t.local.lowAdt;
+    if (sag) return t[fc].sag;
+    return V < t.speedBreak ? t[fc].low : t[fc].high;
+  }
+
+  /* HEC-22 §4.4: undepressed curb-opening inlet on grade. Length for total interception
+     LT = 0.6·Q^0.42·SL^0.3·(1/(n·Sx))^0.6 (Eq. 4-22); efficiency E = 1 − (1 − L/LT)^1.8 (Eq. 4-23). */
+  function curbInlet(Q, SL, Sx, n, L) {
+    const h = C.hec22;
+    const LT = h.kuCurb * Math.pow(Q, 0.42) * Math.pow(SL, 0.3) * Math.pow(1 / (n * Sx), 0.6);
+    const E = L >= LT ? 1 : 1 - Math.pow(1 - L / LT, h.curbExp);
+    return { LT, E, Qi: E * Q, Qb: (1 - E) * Q };
+  }
+  /* HEC-22 §4.5: length of pavement (ft) whose runoff Q = C·i·A equals a flow q (cfs), for a drainage width W (ft). */
+  const lengthForFlow = (q, Cr, i, W) => (q * C.hec22.sqftPerAcre) / (Cr * i * W);
 
   /* Clear zone lookup (TDOT S-CZ-1 Table A). slope: 'f6' | 'f4'. */
   function speedBand(V) {
@@ -212,6 +248,6 @@ FST.f = (function () {
   }
 
   return { ssd, ssdDesign, kCrest, kSag, kComfort, kDesign, lengthRequired, vcurve, fFor, rmin, hcurve, hso, isd,
-    taperTsts, bayTaper, laneDrop, storageUnsig, storageSig, decel, spread, gutterCapacity, pipeFull, pipeDepth, pipeSize,
+    taper, relGradient, runoff, hec22Design, curbInlet, lengthForFlow, bayTaper, laneDrop, storageUnsig, storageSig, decel, spread, gutterCapacity, pipeFull, pipeDepth, pipeSize,
     speedBand, clearZone, embankmentHeight, kcz, runout, lon, ceilTo };
 })();

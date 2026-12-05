@@ -1,11 +1,11 @@
-/* Turn lane need and length: TSTS triggers + TDOT HSAM Vol. 3 sizing. */
+/* Turn lane warrants and length: TDOT HSAM Vol. 3 (with AASHTO GB §9.7.2 signalized storage). */
 FST.card({
   id: 'turnlane', tab: 'int',
-  title: 'Turn lane need and length',
-  intro: 'Shows when a left or right turn lane is required, then gives its dimensions: lane change and deceleration, storage, bay taper and approach taper. The TSTS sets when lanes are needed and defers dimensions to the traffic impact analysis; sizing here follows the TDOT Highway System Access Manual.',
-  cites: ['t231', 't236', 's23138', 's23139', 's231310', 's2323', 'hsam311', 'hsam312', 'hsamTaper', 'gbTurn'],
+  title: 'Turn lane warrant and length',
+  intro: 'Applies the TDOT Highway System Access Manual turn-lane warrants that can be read from volumes, then gives the lane dimensions: lane change and deceleration, storage, bay taper and approach taper.',
+  cites: ['hsamTurn', 'hsam311', 'hsam312', 'hsamTaper', 'gbTurn', 'rdg602'],
   defaults: (c) => ({ turn: 'left', ctrl: 'unsig', V: Math.max(20, c.cls.designSpeed), constrained: false, vol: 100, opp: 400, cycle: 90, queue: 0,
-    thru: 300, W: Math.max(12, c.cls.lane || 12), Woff: 12, dw: false }),
+    thru: 300, W: 12, Woff: 12 }),
   fields(c, s, set) {
     const u = c.ui;
     return [
@@ -19,34 +19,26 @@ FST.card({
       s.ctrl === 'sig' ? u.range({ label: 'Queue from the traffic study (0 = estimate)', min: 0, max: 800, step: 25, value: s.queue, unit: 'ft', onChange: (v) => set('queue', v), hint: 'Use the 95th-percentile queue from the TIA when available.' }) : null,
       s.ctrl === 'sig' && s.turn === 'right' ? u.range({ label: 'Adjacent through volume per lane', min: 0, max: 1200, step: 10, value: s.thru, unit: 'veh/h/ln', onChange: (v) => set('thru', v) }) : null,
       u.range({ label: 'Turn lane width', min: 10, max: 14, step: 0.5, value: s.W, unit: 'ft', onChange: (v) => set('W', v) }),
-      u.range({ label: 'Through-lane shift for approach taper (0 = none)', min: 0, max: 14, step: 0.5, value: s.Woff, unit: 'ft', onChange: (v) => set('Woff', v), hint: 'Lateral shift of the through lanes to make room for the turn lane.' }),
-      u.toggle({ label: 'Serves a nonresidential driveway adding > 1,000 trips/day or > 100 peak-hour trips', checked: s.dw, onChange: (v) => set('dw', v) })
+      u.range({ label: 'Through-lane shift for approach taper (0 = none)', min: 0, max: 14, step: 0.5, value: s.Woff, unit: 'ft', onChange: (v) => set('Woff', v), hint: 'Lateral shift of the through lanes to make room for the turn lane.' })
     ];
   },
   evaluate(c, s) {
-    const { f, ui, cls, C } = c;
+    const { f, ui, C } = c;
     const H = C.hsam, R = [];
-    const art = cls.group === 'arterial', colArt = art || cls.group === 'collector';
 
-    // ---- Need ----
+    // ---- Warrant ----
     if (s.turn === 'left') {
-      if (art) R.push(ui.val('Left turn lane', 'Required on all arterial streets', ['s23138', 't231']));
-      else if (s.ctrl === 'sig') R.push(ui.val('Left turn lane', 'Required at signals', ['s23138'], 'Unless the approving agency decides otherwise.'));
-      else R.push(ui.val('Left turn lane', 'Set by the traffic impact analysis', ['s23138', 'hsamTurn'], 'Based on through, left and opposing volumes. TDOT HSAM Figures 3-15 to 3-17 (NCHRP 745 volume warrants) may be used in the TIA.'));
       if (s.ctrl === 'sig') {
-        if (s.vol > H.sigDualLeft) R.push(ui.note(`Left turns over ${H.sigDualLeft} veh/h — consider dual left turn lanes (protected-only phasing)`, ['hsamTurn']));
-        else if (s.vol > H.sigLeftConsider) R.push(ui.info(`Left turns over ${H.sigLeftConsider} veh/h at a signal — exclusive lane warranted by TDOT criteria`, ['hsamTurn']));
+        if (s.vol > H.sigDualLeft) R.push(ui.val('Left turn lane', 'Dual left turn lanes to be considered', ['hsamTurn'], `Over ${H.sigDualLeft} left turns per hour at a signal; protected-only phasing.`));
+        else if (s.vol > H.sigLeftConsider) R.push(ui.val('Left turn lane', 'Warranted', ['hsamTurn'], `Over ${H.sigLeftConsider} left turns per hour at a signal.`));
+        else R.push(ui.val('Left turn lane', 'Not warranted by volume', ['hsamTurn'], `${H.sigLeftConsider} left turns per hour or fewer at a signal; may still be needed for safety or operations.`));
+      } else {
+        R.push(ui.val('Left turn lane', 'Check the volume warrant charts', ['hsamTurn'], 'TDOT HSAM Figures 3-15 to 3-17 (NCHRP Report 745) by through, left-turn and opposing volumes and speed. The charts are not computed here.'));
       }
     } else {
-      const req = cls.rightReq;
-      R.push(ui.val(`Right turn lane, ${cls.name} (Table 2.3(1))`, `"${req}"`, ['t231', 's23139'], 'The TIA determines need at each intersection or access.'));
-      if (s.ctrl === 'unsig' && s.V < 40) R.push(ui.val(`TDOT warrant below 40 mph (${H.unsigRightLowSpeed} right turns/h)`, s.vol >= H.unsigRightLowSpeed ? 'Warranted' : 'Not warranted', ['hsamTurn']));
-      if (s.ctrl === 'unsig' && s.V >= 40) R.push(ui.info('At 40 mph or more, use TDOT HSAM Figures 3-18 and 3-19 (NCHRP 457) right-turn warrants', ['hsamTurn']));
-      if (s.ctrl === 'sig') R.push(ui.val(`TDOT signalized warrant (right > ${H.sigRight} veh/h and through > ${H.sigRightThruPerLane} veh/h/lane)`, s.vol > H.sigRight && s.thru > H.sigRightThruPerLane ? 'Warranted' : 'Not warranted', ['hsamTurn']));
-    }
-    if (s.dw) {
-      R.push(colArt ? ui.val('Driveway deceleration lane', 'Required', ['s2323'], '12 ft minimum width; length per the Green Book, measured from the driveway centerline.')
-        : ui.info('The driveway deceleration-lane trigger applies only on arterial and collector streets', ['s2323']));
+      if (s.ctrl === 'unsig' && s.V < 40) R.push(ui.val(`Right turn lane (below 40 mph, ${H.unsigRightLowSpeed} right turns/h)`, s.vol >= H.unsigRightLowSpeed ? 'Warranted' : 'Not warranted', ['hsamTurn']));
+      if (s.ctrl === 'unsig' && s.V >= 40) R.push(ui.val('Right turn lane', 'Check the volume warrant charts', ['hsamTurn'], 'At 40 mph or more, use TDOT HSAM Figures 3-18 and 3-19 (NCHRP Report 457).'));
+      if (s.ctrl === 'sig') R.push(ui.val(`Right turn lane (right > ${H.sigRight} veh/h and through > ${H.sigRightThruPerLane} veh/h/lane)`, s.vol > H.sigRight && s.thru > H.sigRightThruPerLane ? 'Warranted' : 'Not warranted', ['hsamTurn']));
     }
 
     // ---- Length ----
@@ -67,17 +59,15 @@ FST.card({
     if (storage != null) storage = Math.max(storage, H.minStorageUrban);
     const bay = f.bayTaper(s.W, s.V);
     const total = storage != null ? D + storage : null;
-    const app = s.Woff > 0 ? f.taperTsts(s.Woff, s.V) : 0;
+    const app = s.Woff > 0 ? f.taper(s.Woff, s.V) : 0;
 
     R.push(ui.val('Lane change and deceleration length (includes bay taper)', ui.ft(D), ['hsam311'], s.constrained ? `At ${Vd} mph (constrained site).` : null));
     if (storage != null) R.push(ui.val('Storage length', ui.ft(storage), ['hsam312'], storageNote));
     else R.push(ui.note('Storage length needs a queue analysis', ['hsam312'], storageNote));
     if (total != null) R.push(ui.val('Total turn lane length (bay taper + full-width lane)', ui.ft(total), ['hsam311', 'hsam312'], `${D} ft deceleration + ${storage} ft storage.`));
     R.push(ui.val('Bay taper', `${ui.ft(bay.length)} (${(bay.length / s.W).toFixed(1)}:1)`, ['hsamTaper'], `L = WS/3 = ${ui.fmt(bay.raw)} ft, held between 8:1 (${bay.min} ft) and 15:1 (${bay.max} ft). The bay taper counts toward the deceleration length.`));
-    if (app) R.push(ui.val('Approach (redirect) taper', ui.ft(Math.ceil(app)), ['s2311', 'hsamTaper'], `${s.V <= 40 ? 'L = WS²/60' : 'L = WS'} with W = ${s.Woff} ft, S = ${s.V} mph. The departure taper may be no sharper than this rate.`));
-    const wMin = s.dw ? 12 : Math.max(12, cls.lane || 12);
-    R.push(ui.val('Minimum turn lane width', ui.ft(wMin), ['t231', 's2323'], s.W < wMin ? `The ${s.W} ft width entered is used only for the bay taper above.` : null));
-    R.push(ui.info('TSTS Figures 2.3(3) and 2.3(4) are reserved; final dimensions are set by the TIA and approved by the agency', ['s231310']));
+    if (app) R.push(ui.val('Approach (redirect) taper', ui.ft(Math.ceil(app)), ['rdg602', 'hsamTaper'], `${s.V < 45 ? 'L = WS²/60' : 'L = WS'} with W = ${s.Woff} ft, S = ${s.V} mph. The departure taper may be no sharper than this rate.`));
+    R.push(ui.info('Turn lane width follows the TDOT RD-CTS typical sections for the road (RDG §2-101.02); final dimensions are set by the traffic study and approved by the agency', ['hsamTurn']));
 
     // ---- Diagram: plan view, traffic moving left to right ----
     // u = offset from the turn-side edge of the through lanes (positive toward the turn lane).
@@ -124,10 +114,10 @@ FST.card({
       legend: ui.legend([['pave', 'Pavement']]),
       results: R,
       basis: [
-        ['TSTS triggers', 'Table 2.3(1) turn lanes by class; Table 2.3(6) minimum turn lanes by intersection type; §2.3.13(8)–(10); driveway deceleration lanes §2.3.23(7) when a nonresidential use adds > 1,000 trips/day or > 100 peak-hour trips on an arterial or collector.'],
+        ['Warrants', `TDOT HSAM Vol. 3, Turning Lanes: signalized left turns over ${H.sigLeftConsider} veh/h warrant a lane (dual lanes considered over ${H.sigDualLeft}); unsignalized right turns below 40 mph warrant a lane at ${H.unsigRightLowSpeed} veh/h; signalized right turns over ${H.sigRight} veh/h with over ${H.sigRightThruPerLane} veh/h/lane through. Other cases use the HSAM warrant charts.`],
         ['Deceleration', `TDOT HSAM Table 3-11 (from AASHTO GB 7th): lane change and deceleration by through design speed — ${Object.entries(H.decel).map(([k, v]) => `${k} mph ${v} ft`).join(', ')}.`],
         ['Storage', 'Unsignalized left: TDOT HSAM Table 3-12 by left-turn and opposing volume, 50 ft urban minimum. Signalized: from the TIA, or estimated as 2 × average arrivals per cycle (AASHTO GB §9.7.2).'],
-        ['Tapers', 'Bay taper L = WS/3, 8:1 to 15:1 (HSAM Fig. 3-21). Approach taper per TSTS §2.3.11 (WS²/60 at ≤ 40 mph, WS above).']
+        ['Tapers', 'Bay taper L = WS/3, 8:1 to 15:1 (HSAM Fig. 3-21). Approach taper L = WS²/60 below 45 mph, WS at 45 mph and above (TDOT RDG Fig. 2-9; MUTCD).']
       ]
     };
   }

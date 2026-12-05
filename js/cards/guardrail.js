@@ -3,9 +3,9 @@ FST.card({
   id: 'guardrail', tab: 'road',
   title: 'Guardrail need and length of need',
   intro: 'Gives the clear zone for the speed, traffic and slope, whether a slope or roadside object needs shielding, and the barrier length of need. Low-speed curbed streets use a lateral offset instead of a clear zone.',
-  cites: ['s2318', 's2319', 's78', 's74', 'scz1', 'rdg20004', 'rdg30202', 'rdg30203', 'rdg30205', 'spl1'],
-  defaults: (c) => ({ curbed: c.cls.group !== 'arterial', V: c.cls.designSpeed, posted: c.cls.posted, adt: '>6000', slope: 'f4', slopeH: 2, fill: 6, fillLen: 150,
-    hazard: 'object', offset: 8, extent: 6, curveR: 0, L2: 6, adtLon: 1, wall: false }),
+  cites: ['scz1', 'rdg20004', 'rdg30202', 'rdg30203', 'rdg30205', 'rdg30206', 'rdg30207', 'spl1'],
+  defaults: (c) => ({ curbed: c.cls.setting === 'urban' && c.cls.designSpeed <= 45, V: c.cls.designSpeed, posted: c.cls.posted, adt: '>6000', slope: 'f4', slopeH: 2, fill: 6, fillLen: 150,
+    hazard: 'object', offset: 8, extent: 6, curveR: 0, L2: 6, adtLon: 1 }),
   fields(c, s, set) {
     const u = c.ui;
     const f = [
@@ -33,7 +33,6 @@ FST.card({
           u.select({ label: 'ADT band for runout length', value: s.adtLon, onChange: (v) => set('adtLon', +v), options: FST.criteria.runout.adt.map((a, i) => ({ value: i, label: a.replace('<', 'Under ').replace('>', 'Over ') })) }))
       );
     }
-    f.push(u.toggle({ label: 'A walk or path comes within 5 ft of the top of a retaining wall', checked: s.wall, onChange: (v) => set('wall', v) }));
     return f;
   },
   evaluate(c, s) {
@@ -44,8 +43,7 @@ FST.card({
 
     if (s.curbed) {
       const tdotMin = C.clearZone.lowSpeedOffsetMin;
-      R.push(ui.val('Lateral offset, face of curb to fixed object (TSTS desirable minimum)', ui.ft(C.curbOffsetDesirable), ['s2318']));
-      R.push(ui.val('TDOT low-speed urban lateral offset (reference)', `${tdotMin} ft minimum, ${C.clearZone.lowSpeedOffsetEnhanced} ft recommended`, ['scz1'], 'Reference only on local streets; the TSTS governs outside State right-of-way (§1.8).'));
+      R.push(ui.val('Lateral offset, face of curb to fixed object', `${tdotMin} ft minimum, ${C.clearZone.lowSpeedOffsetEnhanced} ft recommended`, ['scz1'], 'TDOT S-CZ-1 low-speed curbed urban streets (Figure B). Curb alone does not redirect vehicles; it is not a substitute for clear zone at higher speeds.'));
       if (s.posted <= C.barrierLowSpeedPosted) R.push(ui.val('Barrier', 'Typically not recommended', ['rdg30205'], `Low-speed urban street (posted ≤ ${C.barrierLowSpeedPosted} mph). Remove, relocate or use breakaway hardware for objects instead.`));
       else R.push(ui.note('Posted speed above 35 mph — use the clear zone method (turn off the curbed option) where curb does not redirect', ['rdg30205']));
     } else {
@@ -90,29 +88,28 @@ FST.card({
           R.push(ui.val('Length of need ahead of the hazard (approach side)', ui.ft(lonVal), ['spl1', 'rdg30206'], `LON = (LA − L2)/(LA/LR) = (${ui.fmt(LA, 1)} − ${s.L2})/(${ui.fmt(LA, 1)}/${LR}). LA is limited to the clear zone. Length of need begins at the third post of the terminal. Add the far-side length for two-way traffic, measured from the centerline.`));
           if (s.L2 > 0) R.push(ui.info('Keep about 5 ft of deflection space behind W-beam guardrail; use concrete barrier where the object is within 5 ft of the shoulder', ['rdg30207']));
         }
-        R.push(ui.info('Hardware: TDOT/FHWA crash-tested systems only; wood guardrail is prohibited; type and location approved by the agency', ['s2318', 's2319']));
+        R.push(ui.info('Hardware: use crash-tested systems from the TDOT standard drawings; barrier type is chosen by deflection space and site conditions', ['rdg30207']));
       }
       R.push(ui.note(verifyNote, ['scz1', 'spl1']));
     }
-    if (s.wall) R.push(ui.val('Pedestrian guard at the retaining wall', 'Required', ['s78'], 'A walk or path is within 5 ft of the top of the wall.'));
-    R.push(ui.info('Culvert ends inside the clear zone need a safety end section or traversable endwall', ['s74']));
+    if (!s.curbed) R.push(ui.info('Culvert ends and headwalls inside the clear zone: make traversable (safety end section) or shield', ['rdg30203', 'scz1']));
 
     // ---- Diagrams ----
     const W = 640, H = 300;
     const g = ui.svg(W, H, s.curbed ? 'Curbed street lateral offset (section)' : 'Clear zone section and barrier length of need',
-      s.curbed ? 'Lateral offset from face of curb: TSTS desirable minimum 2 feet; TDOT reference 4 feet.' :
+      s.curbed ? `Lateral offset from face of curb: TDOT ${C.clearZone.lowSpeedOffsetMin} feet minimum, ${C.clearZone.lowSpeedOffsetEnhanced} feet recommended.` :
         `${Lc != null ? `Clear zone ${Lc} feet.` : 'Clear zone not tabulated.'} ${shield ? `Shielding needed; length of need ${lonVal ?? 'not calculated'} feet.` : 'No shielding needed.'}`);
     if (s.curbed) {
       const sc = 22, x0 = 60, y = 150;
       g.rect(0, y, x0 + 100, 16, 'pave');
       g.rect(x0 + 100, y - 8, 14, 24, 'curb');
       g.rect(x0 + 114, y - 8, W, 8, 'grass');
-      const fc = x0 + 100;
-      g.add('path', { d: `M${fc},${y - 8} L${fc + C.curbOffsetDesirable * sc},${y - 8} L${fc + C.curbOffsetDesirable * sc},${y - 80} L${fc},${y - 80} Z`, class: 'tri' });
-      g.line(fc + C.clearZone.lowSpeedOffsetMin * sc, y - 90, fc + C.clearZone.lowSpeedOffsetMin * sc, y, 'sight');
-      g.text(fc + C.clearZone.lowSpeedOffsetMin * sc + 4, y - 94, 'TDOT 4 ft', 't t-sm');
-      g.dimH(fc, fc + C.curbOffsetDesirable * sc, y + 40, `${C.curbOffsetDesirable} ft min`);
-      g.text(fc + 4, y - 86, 'TSTS 2 ft min', 't t-sm');
+      const fc = x0 + 100, mn = C.clearZone.lowSpeedOffsetMin, en = C.clearZone.lowSpeedOffsetEnhanced;
+      g.add('path', { d: `M${fc},${y - 8} L${fc + mn * sc},${y - 8} L${fc + mn * sc},${y - 80} L${fc},${y - 80} Z`, class: 'tri' });
+      g.line(fc + en * sc, y - 90, fc + en * sc, y, 'sight');
+      g.text(fc + en * sc + 4, y - 94, `${en} ft recommended`, 't t-sm');
+      g.dimH(fc, fc + mn * sc, y + 40, `${mn} ft min`);
+      g.text(fc + 4, y - 86, `${mn} ft minimum`, 't t-sm');
       g.text(20, 24, 'Lateral offset, face of curb to fixed object (section)', 't t-b');
     } else {
       // Section (top) — clear zone shaded
@@ -148,10 +145,9 @@ FST.card({
     }
     return {
       svg: g,
-      legend: s.curbed ? ui.legend([['tri', 'Keep clear: TSTS 2 ft desirable minimum'], ['sight', 'TDOT 4 ft reference']]) : ui.legend([['ok', 'Clear zone'], ['hazard', 'Hazard'], ['rail', 'Barrier (length of need)'], ['sight', 'Runout line']]),
+      legend: s.curbed ? ui.legend([['tri', 'Keep clear: TDOT minimum lateral offset'], ['sight', 'TDOT recommended offset']]) : ui.legend([['ok', 'Clear zone'], ['hazard', 'Hazard'], ['rail', 'Barrier (length of need)'], ['sight', 'Runout line']]),
       results: R,
       basis: [
-        ['TSTS requirements', 'TSTS §2.3.18: consult the AASHTO Roadside Design Guide; desirable minimum 2 ft from face of curb to an object; guardrail type and location approved case by case; wood guardrail prohibited. §2.3.19 crash-tested barriers. Ch. 7 §7.8 guard where a path is within 5 ft of the top of a wall.'],
         ['Clear zone', 'TDOT S-CZ-1 Table A, reproduced in RDG Ch. 2 Figure 2-5 (§2-200.04), by design speed, ADT and foreslope (adapted from AASHTO RDG 2011 Table 3.1). 5:1–4:1 foreslopes at 60 mph and above are not tabulated (note 9). Outside of curves × Kcz (S-CZ-1 Table B). Low-speed curbed urban streets use lateral offset (Figure B).'],
         ['Warrants', 'TDOT RDG §2-302.02 embankments: barrier is considered where fill slope and height fall in the shaded zone of Figure 2-7 (never for 3:1 or flatter). The boundary is read from the figure at about ±0.5 ft. §2-302.03 obstacles within the clear zone. §2-302.05: not typically recommended on low-speed urban streets (posted ≤ 35 mph) or for critical fill under 100 ft long with less than 10 ft drop.'],
         ['Length of need', 'TDOT S-PL-1: LON = (LA − L2)/(LA/LR), runout length LR from Table B by speed and ADT; not calculated below 30 mph. Flared barrier: AASHTO RDG §5.6.4.']

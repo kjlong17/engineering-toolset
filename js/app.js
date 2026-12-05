@@ -10,7 +10,6 @@ window.FST = window.FST || {};
   FST.tabs = [
     { id: 'align', label: 'Alignment' },
     { id: 'int', label: 'Intersections' },
-    { id: 'xs', label: 'Cross section & access' },
     { id: 'road', label: 'Roadside safety' },
     { id: 'drain', label: 'Drainage' },
     { id: 'about', label: 'About & sources' }
@@ -18,14 +17,34 @@ window.FST = window.FST || {};
   FST.cardDefs = [];
   FST.card = (def) => FST.cardDefs.push(def);
 
-  const state = { classId: store.get('class', 'minCol'), tab: store.get('tab', 'align') };
-  const ctx = () => ({ cls: FST.classes.find((c) => c.id === state.classId), C: FST.criteria, f: FST.f, ui: FST.ui });
+  const X = FST.context;
+  const saved = store.get('ctx', null);
+  const state = {
+    setting: saved && X.settings.some((o) => o.id === saved.setting) ? saved.setting : 'urban',
+    fc: saved && X.classes.some((o) => o.id === saved.fc) ? saved.fc : 'collector',
+    V: saved && X.speeds.includes(saved.V) ? saved.V : null,
+    tab: store.get('tab', 'align')
+  };
+  if (state.tab === 'xs') state.tab = 'align';
+  if (state.V == null) state.V = X.defaultSpeed[state.setting][state.fc];
+  /* Project context handed to every card as `cls` (kept under that name for the card API). */
+  function context() {
+    const setting = X.settings.find((o) => o.id === state.setting), fc = X.classes.find((o) => o.id === state.fc);
+    return {
+      setting: state.setting, group: state.fc, designSpeed: state.V,
+      posted: Math.max(15, state.V - 5), // assumed starting value only; cards that use posted speed ask for it
+      emax: FST.criteria.emax[state.setting],
+      name: `${setting.label.toLowerCase()} ${fc.id === 'local' ? 'local street' : fc.label.toLowerCase()}`,
+      lane: 12
+    };
+  }
+  const ctx = () => ({ cls: context(), C: FST.criteria, f: FST.f, ui: FST.ui });
 
   /* ---------- Card rendering ---------- */
   /* Plain-text record of a card's design values, for calc notes and review comments. */
   function resultsText(def, list) {
     const c = ctx().cls;
-    const lines = [`${def.title} (street classification: ${c.name})`];
+    const lines = [`${def.title} (context: ${c.name}, ${c.designSpeed} mph design speed)`];
     for (const r of list) {
       const head = r.status === 'value' ? `${r.label}: ${r.value}` : `${r.status === 'note' ? 'Note' : 'Info'}: ${r.label}`;
       lines.push(`- ${head}`);
@@ -175,23 +194,28 @@ window.FST = window.FST || {};
 
   function renderContext() {
     const c = ctx().cls;
-    document.getElementById('ctx-speed').textContent = `${c.designSpeed} mph design / ${c.postedNote || c.posted} mph posted`;
-    document.getElementById('ctx-meta').textContent = `${c.tableTS} · ADT ${c.adt}`;
+    document.getElementById('ctx-emax').textContent = `${Math.round(c.emax * 100)}% (${c.setting})`;
+    const d = FST.f.hec22Design(c.group, c.designSpeed, false, true);
+    const spread = { half: '½ driving lane', shoulder: 'shoulder', shoulder3: 'shoulder + 3 ft' }[d.spread];
+    document.getElementById('ctx-storm').textContent = `${d.years}-year, spread ${spread}`;
   }
 
   /* ---------- Init ---------- */
   function init() {
-    const sel = document.getElementById('ctx-class');
-    for (const c of FST.classes) {
-      const o = el('option', { value: c.id }, c.name);
-      if (c.id === state.classId) o.selected = true;
-      sel.append(o);
-    }
-    sel.addEventListener('change', () => {
-      state.classId = sel.value; store.set('class', sel.value);
-      renderContext(); renderPanels();
-      document.getElementById('ctx-status').textContent = `Street classification set to ${ctx().cls.name}. All tools updated to its defaults.`;
-    });
+    const selSet = document.getElementById('ctx-setting'), selCls = document.getElementById('ctx-class'), selV = document.getElementById('ctx-speed-in');
+    const fill = (sel, opts, val) => { for (const o of opts) { const op = el('option', { value: o.value }, o.label); if (String(o.value) === String(val)) op.selected = true; sel.append(op); } };
+    fill(selSet, X.settings.map((o) => ({ value: o.id, label: o.label })), state.setting);
+    fill(selCls, X.classes.map((o) => ({ value: o.id, label: o.label })), state.fc);
+    fill(selV, X.speeds.map((v) => ({ value: v, label: `${v} mph` })), state.V);
+    const apply = (msg) => {
+      store.set('ctx', { setting: state.setting, fc: state.fc, V: state.V });
+      renderContext(); renderPanels(); updateTabFade();
+      document.getElementById('ctx-status').textContent = msg;
+    };
+    const resetSpeed = () => { state.V = X.defaultSpeed[state.setting][state.fc]; selV.value = String(state.V); };
+    selSet.addEventListener('change', () => { state.setting = selSet.value; resetSpeed(); apply(`Setting ${selSet.selectedOptions[0].text}; design speed reset to ${state.V} mph. All tools updated.`); });
+    selCls.addEventListener('change', () => { state.fc = selCls.value; resetSpeed(); apply(`Functional class ${selCls.selectedOptions[0].text}; design speed reset to ${state.V} mph. All tools updated.`); });
+    selV.addEventListener('change', () => { state.V = +selV.value; apply(`Design speed ${state.V} mph. All tools updated.`); });
     renderContext(); renderTabs(); renderPanels();
     const bar = document.getElementById('tabbar');
     bar.addEventListener('scroll', updateTabFade, { passive: true });

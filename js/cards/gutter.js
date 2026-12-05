@@ -1,55 +1,61 @@
-/* Gutter spread, allowable spread and gutter capacity (TSTS §3.2.1(2), HEC-22), with Table 3.1 design storm and rational-method helper. */
+/* Gutter spread: HEC-22 Table 3-1 design frequency and allowable spread, gutter capacity at that spread, spread for a flow (HEC-22 §4.3). */
 FST.card({
   id: 'gutter', tab: 'drain',
-  title: 'Gutter spread and design storm',
-  intro: 'Gives the design storm for the classification, the allowable spread (half the travel lane), the gutter capacity at that spread, and the spread for a design flow.',
-  cites: ['c31', 's3212', 's322', 'hec22'],
-  defaults: (c) => ({ facility: 'inlet', Q: 2.0, SL: 1.0, Sx: 2.0, n: 0.016, gutterW: 2, side: c.cls.bike ? 'bike' : c.cls.parking ? 'park' : 'none', sideW: c.cls.bike || c.cls.parking || 0,
+  title: 'Gutter spread and design frequency',
+  intro: 'Gives the FHWA HEC-22 design frequency and allowable spread for the road class, speed and location, the gutter capacity at that spread, and the spread for a design flow.',
+  cites: ['hec22t31', 'hec22', 'hec22rat', 'rdg10103'],
+  defaults: (c) => ({ V: c.cls.designSpeed, sag: false, highAdt: true, Q: 2.0, SL: 1.0, Sx: 2.0, n: 0.016, gutterW: 2, lane: 12,
+    side: c.cls.setting === 'rural' || c.cls.designSpeed >= 45 ? 'shoulder' : 'none', sideW: c.cls.setting === 'rural' || c.cls.designSpeed >= 45 ? 8 : 0,
     useRat: false, Cc: 0.5, i: 6.0, A: 2 }),
   fields(c, s, set) {
     const u = c.ui;
     return [
-      u.select({ label: 'Facility (for design storm)', value: s.facility, onChange: (v) => set('facility', v), options: [
-        { value: 'inlet', label: 'Inlets / gutter spread' }, { value: 'sewer', label: 'Storm sewer' }, { value: 'culvert', label: 'Culvert' }, { value: 'ditch', label: 'Ditch' }, { value: 'freeboard', label: 'Roadway freeboard' }] }),
+      u.range({ label: 'Design speed', min: 15, max: 70, step: 5, value: s.V, unit: 'mph', onChange: (v) => set('V', v) }),
+      u.segmented({ label: 'Location', value: String(s.sag), onChange: (v) => set('sag', v === 'true'), options: [{ value: 'false', label: 'On grade' }, { value: 'true', label: 'Sag point' }] }),
+      c.cls.group === 'local' ? u.segmented({ label: 'Local street traffic', value: String(s.highAdt), onChange: (v) => set('highAdt', v === 'true'), options: [{ value: 'false', label: 'Low ADT' }, { value: 'true', label: 'High ADT' }] }) : null,
       u.toggle({ label: 'Compute flow with the rational method (Q = CiA)', checked: s.useRat, onChange: (v) => set('useRat', v, { rebuild: true }) }),
-      s.useRat ? u.group('Rational method (basins under 100 acres)',
+      s.useRat ? u.group('Rational method',
         u.select({ label: 'Runoff coefficient C', value: s.Cc, onChange: (v) => set('Cc', +v), options: [
           { value: 0.3, label: '0.30 — lawns, parks' }, { value: 0.5, label: '0.50 — single-family residential' }, { value: 0.7, label: '0.70 — multifamily / mixed' },
           { value: 0.85, label: '0.85 — commercial' }, { value: 0.95, label: '0.95 — pavement and roofs' }] }),
-        u.range({ label: 'Rainfall intensity for the design storm and Tc', min: 0.5, max: 12, step: 0.1, value: s.i, unit: 'in/h', onChange: (v) => set('i', v), hint: 'From the approved local IDF data (NOAA Atlas 14 per TDOT Drainage Manual).' }),
-        u.range({ label: 'Drainage area to the inlet', min: 0.1, max: 120, step: 0.1, value: s.A, unit: 'ac', onChange: (v) => set('A', v) }))
-        : u.range({ label: 'Gutter flow at the inlet (design storm)', min: 0.1, max: 15, step: 0.1, value: s.Q, unit: 'cfs', onChange: (v) => set('Q', v) }),
+        u.range({ label: 'Rainfall intensity for the design frequency and Tc', min: 0.5, max: 12, step: 0.1, value: s.i, unit: 'in/h', onChange: (v) => set('i', v), hint: 'From NOAA Atlas 14 or the agency\'s IDF data.' }),
+        u.range({ label: 'Drainage area to the inlet', min: 0.1, max: 50, step: 0.1, value: s.A, unit: 'ac', onChange: (v) => set('A', v) }))
+        : u.range({ label: 'Gutter flow at the inlet', min: 0.1, max: 15, step: 0.1, value: s.Q, unit: 'cfs', onChange: (v) => set('Q', v) }),
       u.range({ label: 'Longitudinal (gutter) slope', min: 0.3, max: 10, step: 0.1, value: s.SL, unit: '%', onChange: (v) => set('SL', v) }),
       u.range({ label: 'Pavement cross slope', min: 1, max: 5, step: 0.1, value: s.Sx, unit: '%', onChange: (v) => set('Sx', v) }),
       u.select({ label: "Manning's n (pavement)", value: s.n, onChange: (v) => set('n', +v), options: [{ value: 0.013, label: '0.013 — smooth concrete' }, { value: 0.016, label: '0.016 — asphalt (HEC-22 typical)' }] }),
       u.range({ label: 'Gutter pan width', min: 0, max: 3, step: 0.5, value: s.gutterW, unit: 'ft', onChange: (v) => set('gutterW', v) }),
-      u.select({ label: 'Lane next to the gutter', value: s.side, onChange: (v) => set('side', v), options: [
-        { value: 'none', label: 'Travel lane' }, { value: 'bike', label: 'Bike lane (full width usable)' }, { value: 'shoulder', label: 'Shoulder (full width usable)' }, { value: 'park', label: 'Parking lane' }] }),
-      s.side !== 'none' ? u.range({ label: 'Width of that lane', min: 0, max: 12, step: 0.5, value: s.sideW, unit: 'ft', onChange: (v) => set('sideW', v) }) : null
+      u.select({ label: 'Lane next to the gutter', value: s.side, onChange: (v) => set('side', v, { rebuild: true }), options: [
+        { value: 'none', label: 'Travel lane' }, { value: 'shoulder', label: 'Shoulder' }, { value: 'bike', label: 'Bike lane' }, { value: 'park', label: 'Parking lane' }] }),
+      s.side !== 'none' ? u.range({ label: 'Width of that lane', min: 0, max: 12, step: 0.5, value: s.sideW, unit: 'ft', onChange: (v) => set('sideW', v) }) : null,
+      u.range({ label: 'Travel lane width', min: 10, max: 12, step: 0.5, value: s.lane, unit: 'ft', onChange: (v) => set('lane', v) })
     ];
   },
   evaluate(c, s) {
-    const { f, ui, cls, C } = c;
+    const { f, ui, cls } = c;
     const R = [];
-    const storm = C.storm[cls.storm][s.facility];
-    R.push(ui.val(`Design storm, ${s.facility === 'freeboard' ? 'roadway freeboard' : s.facility + 's'} (${cls.group === 'alley' ? 'local' : cls.group} street)`, `${storm}-year${s.facility === 'culvert' ? ', 100-year check' : ''}`, ['c31']));
+    const d = f.hec22Design(cls.group, s.V, s.sag, s.highAdt);
+    const shoulder = s.side === 'shoulder' ? s.sideW : 0;
+    const usable = s.side === 'shoulder' || s.side === 'bike' ? s.sideW : 0;
+    const allowed = d.spread === 'half' ? s.gutterW + usable + s.lane / 2 : d.spread === 'shoulder' ? s.gutterW + shoulder : s.gutterW + shoulder + 3;
+    const spreadTxt = { half: 'gutter and shoulder or bike lane plus ½ of the driving lane', shoulder: 'the shoulder (with gutter)', shoulder3: 'the shoulder (with gutter) plus 3 ft' }[d.spread];
+    const where = `${cls.group === 'local' ? `local street, ${s.highAdt ? 'high' : 'low'} ADT` : `${cls.group}, ${s.sag ? 'sag point' : s.V < 45 ? 'below 45 mph' : '45 mph or more'}`}${cls.group === 'local' && s.sag ? ', sag point' : ''}`;
+    R.push(ui.val('Design frequency', `${d.years}-year`, ['hec22t31'], `HEC-22 suggested minimum for ${where}. The agency may require more.`));
+
     let Q = s.Q;
     if (s.useRat) {
       Q = s.Cc * s.i * s.A;
-      R.push(ui.val('Design flow, rational method', `${ui.fmt(Q, 2)} cfs`, ['s322'], `Q = CiA = ${s.Cc} × ${s.i} × ${s.A}.`));
-      if (s.A >= C.rationalMaxAcres) R.push(ui.note('The rational method is acceptable only for drainage basins under 100 acres — use another method per TDOT', ['s322']));
+      R.push(ui.val('Design flow, rational method', `${ui.fmt(Q, 2)} cfs`, ['hec22rat'], `Q = CiA = ${s.Cc} × ${s.i} × ${s.A}.`));
     }
     const T = f.spread(Q, s.n, s.Sx / 100, s.SL / 100);
-    const lane = cls.lane || 10;
-    const usable = s.side === 'bike' || s.side === 'shoulder' ? s.sideW : 0;
-    const allowed = s.gutterW + usable + lane / 2;
-    const qAllow = f.gutterCapacity(allowed, s.n, s.Sx / 100, s.SL / 100);
-    R.push(ui.val('Allowable spread from face of curb', ui.ft(allowed, 1), ['s3212'], `Gutter ${s.gutterW} ft${usable ? ` + ${s.side} ${usable} ft` : ''} + ½ of the ${lane} ft travel lane.`));
-    R.push(ui.val('Gutter capacity at the allowable spread', `${ui.fmt(qAllow, 2)} cfs`, ['s3212', 'hec22'], `Place inlets so the ${C.storm[cls.storm].inlet}-year gutter flow does not exceed this. Depth at curb ${ui.fmt(allowed * s.Sx / 100 * 12, 1)} in.`));
-    R.push(ui.val(`Spread for ${ui.fmt(Q, 2)} cfs`, ui.ft(T, 1), ['hec22'], `Depth at curb ${ui.fmt(T * s.Sx / 100 * 12, 1)} in.`));
-    if (s.side === 'park') R.push(ui.note('Parking lanes are not listed in §3.2.1(2) as usable for spread; counted as zero here — confirm with the approving agency', ['s3212']));
-    R.push(ui.val(`Minimum gutter grade, ${cls.name}`, ui.pct(cls.minGutter, 2), ['t232']));
-    R.push(ui.info('Use combination (grate + curb opening) inlets where possible; double inlets at low points and cul-de-sac ends; inlets at the downstream end of inset parking bays', ['s3212']));
+    const qAllow = allowed > 0 ? f.gutterCapacity(allowed, s.n, s.Sx / 100, s.SL / 100) : 0;
+    R.push(ui.val('Allowable spread from face of curb', ui.ft(allowed, 1), ['hec22t31', 'rdg10103'], `Spread limited to ${spreadTxt}.`));
+    if (d.spread !== 'half' && shoulder === 0) R.push(ui.note('HEC-22 limits spread to the shoulder here, but no shoulder is entered — on a curbed street without a shoulder, confirm the allowable spread with the agency', ['hec22t31']));
+    R.push(ui.val('Gutter capacity at the allowable spread', `${ui.fmt(qAllow, 2)} cfs`, ['hec22'], `Place inlets so the ${d.years}-year gutter flow does not exceed this. Depth at curb ${ui.fmt(allowed * s.Sx / 100 * 12, 1)} in.`));
+    R.push(ui.val(`Spread for ${ui.fmt(Q, 2)} cfs`, ui.ft(T, 1), ['hec22'], `Depth at curb ${ui.fmt(T * s.Sx / 100 * 12, 1)} in.${T > allowed ? ' Exceeds the allowable spread.' : ''}`));
+    if (s.side === 'park') R.push(ui.note('Parking lane width is not counted toward the allowable spread here; confirm with the agency', ['hec22t31']));
+    R.push(ui.info('Inlet spacing for this spread is on the Inlet spacing card', ['hec22spacing']));
+    const lane = s.lane;
 
     // ---- Diagram: cross-section with spread ----
     const W = 640, H = 230, curbX = 590, y0 = 150, sc = Math.min(18, 540 / Math.max(allowed, T, 1) / 1.1);
@@ -78,10 +84,9 @@ FST.card({
       legend: ui.legend([['water', 'Gutter flow'], ['req', 'Allowable spread']]),
       results: R,
       basis: [
-        ['Design storm', 'TSTS Table 3.1: inlets and storm sewers 10-year (50-year on interstates and limited access); culverts 50-year with 100-year check; roadway freeboard 50-year; ditches 10-year (50-year on interstates).'],
-        ['Spread and capacity', 'HEC-22 uniform cross-slope gutter: Q = (0.56/n)·Sx^1.67·SL^0.5·T^2.67, solved for T (spread) or Q (capacity). A depressed or composite gutter carries more flow; these values are conservative for those sections.'],
-        ['Limit', 'TSTS §3.2.1(2): spread no more than one-half of the travel lane; bike lanes and shoulders may be used full width.'],
-        ['Hydrology', 'TSTS §3.2.2: rational method only for basins under 100 acres; other methods per TDOT. Intensity must come from approved IDF data.']
+        ['Design frequency and spread', 'FHWA HEC-22 Table 3-1 (suggested minimums): high-volume, divided or bi-directional roads (arterials here) 10-year with spread to the shoulder + 3 ft below 45 mph and to the shoulder at 45 mph or more, 50-year at sag points; collectors 10-year with ½ driving lane below 45 mph and shoulder at 45 mph or more, 10-year at sags; local streets 5-year (low ADT) or 10-year (high ADT) with ½ driving lane. TDOT RDG §2-101.03 notes initial spread checks often use the full shoulder plus ½ travel lane.'],
+        ['Spread and capacity', 'HEC-22 Eq. 4-2, uniform cross-slope gutter: Q = (0.56/n)·Sx^1.67·SL^0.5·T^2.67, solved for T (spread) or Q (capacity). A depressed or composite gutter carries more flow; these values are conservative for those sections.'],
+        ['Hydrology', 'HEC-22 §3.2: rational method Q = CiA for small urban drainage areas. Intensity must come from approved IDF data for the design frequency and time of concentration.']
       ]
     };
   }

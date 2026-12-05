@@ -1,14 +1,14 @@
-/* Intersection sight distance and sight triangle (AASHTO GB §9.5.3, TSTS §2.3.10). */
+/* Intersection sight distance and sight triangle (AASHTO GB §9.5.3). */
 FST.card({
   id: 'isd', tab: 'int',
   title: 'Intersection sight distance',
   intro: 'Gives the sight distance and sight triangle a driver needs at a stop-controlled street or driveway, for the maneuver, design vehicle and major-street speed.',
-  cites: ['t232', 's2310', 'gbIsd'],
+  cites: ['gbIsd'],
   defaults: (c) => ({ V: c.cls.designSpeed, kase: 'B1', veh: 'P', lanes: 0, grade: 0 }),
   fields(c, s, set) {
     const u = c.ui;
     return [
-      u.range({ label: 'Major street design speed', min: 15, max: 60, step: 5, value: s.V, unit: 'mph', onChange: (v) => set('V', v), hint: 'Defaults to the selected classification. Use the speed of the street being entered.' }),
+      u.range({ label: 'Major street design speed', min: 15, max: 70, step: 5, value: s.V, unit: 'mph', onChange: (v) => set('V', v), hint: 'Starts at the project design speed. Use the design speed of the major street.' }),
       u.segmented({ label: 'Maneuver', value: s.kase, onChange: (v) => set('kase', v), options: [
         { value: 'B1', label: 'Left from stop' }, { value: 'B2', label: 'Right from stop' }, { value: 'B3', label: 'Crossing' }, { value: 'F', label: 'Left from major' }] }),
       u.segmented({ label: 'Design vehicle', value: s.veh, onChange: (v) => set('veh', v), options: [
@@ -22,11 +22,11 @@ FST.card({
     const r = f.isd(s.kase, s.veh, s.V, s.lanes, s.kase === 'F' ? 0 : s.grade);
     const cdef = C.gb.isd[s.kase];
     const R = [
-      ui.val(`Intersection sight distance along the major street (${cdef.label})`, ui.ft(r.design), ['gbIsd', 't232'], `Computed ${ui.fmt(r.isd, 1)} ft, rounded up to 5 ft.`),
+      ui.val(`Intersection sight distance along the major street (${cdef.label})`, ui.ft(r.design), ['gbIsd'], `Computed ${ui.fmt(r.isd, 1)} ft, rounded up to 5 ft.`),
       ui.val('Time gap (tg)', `${r.tg.toFixed(1)} s`, ['gbIsd']),
       s.kase === 'F' ? ui.info('Measure from the turning driver in the left-turn position to the opposing approach lane', ['gbIsd'])
         : ui.val('Minor-leg decision point from the edge of the major-street traveled way', `${C.gb.isdDecisionPoint} ft (${C.gb.isdDecisionPointDesirable} ft desirable)`, ['gbIsd']),
-      ui.val('Maximum height of objects in the sight triangle', '24 in above the adjacent flow line', ['s2310'], 'Street trees may remain only if pruned up to 8 ft and their trunks do not collectively block sight lines. Lines of sight on private property need a sight distance easement shown on the plans.')
+      ui.val('Driver eye and object heights for the sight line', `${C.gb.isdEye} ft and ${C.gb.isdObject} ft above the roadway`, ['gbIsd'], 'Keep the sight triangle clear of obstructions that block a line of sight between these heights. Where the triangle crosses private property, secure it with an easement or agency control.')
     ];
     if (s.kase === 'B1' || s.kase === 'B3') R.push(ui.info('Provide the sight distance in both directions: traffic from the left in the near lane and from the right in the far lane', ['gbIsd']));
 
@@ -70,13 +70,13 @@ FST.card({
 
     return {
       svg: g,
-      legend: ui.legend([['tri', 'Sight triangle — keep clear above 24 in'], ['sight', 'Line of sight']]),
+      legend: ui.legend([['tri', 'Sight triangle — keep clear'], ['sight', 'Line of sight']]),
       results: R,
       basis: [
         ['Equation', 'AASHTO ISD = 1.47 · V(major) · tg, rounded up to 5 ft.'],
         ['Time gaps (tg)', `${cdef.label}: passenger car ${cdef.P} s, single-unit truck ${cdef.SU} s, combination truck ${cdef.WB} s. Add ${cdef.perLane.P} s (car) or ${cdef.perLane.SU} s (truck) per additional lane crossed.`],
         ['Approach grade', s.kase === 'F' ? 'Not applied for left turns from the major street.' : `Add ${cdef.gradePerPct} s for each percent of upgrade above 3% on the stopped approach.`],
-        ['TSTS requirements', 'TSTS §2.3.10: sight distance per the Green Book; 24 in obstruction height above flow line; sight distance easements on plan and profile sheets.']
+        ['Sight line', 'AASHTO GB §9.5.3: driver eye 3.5 ft and object 3.5 ft above the roadway; the decision point is 14.5 ft (18 ft desirable) from the edge of the major-road traveled way.']
       ]
     };
   }
