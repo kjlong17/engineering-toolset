@@ -172,7 +172,20 @@ FST.f = (function () {
   }
   function clearZone(V, adt, slope) {
     const cz = C.clearZone.table[speedBand(V)][adt][slope];
+    if (!cz) return { low: null, high: null, band: speedBand(V), untabulated: true };
     return { low: cz[0], high: cz[1], band: speedBand(V) };
+  }
+  /* TDOT RDG Figure 2-7: fill height (ft) at which barrier is considered for a slope of 1:H (H:V = H).
+     Returns Infinity for 3:1 and flatter (never in the zone). Linear between digitized points. */
+  function embankmentHeight(H) {
+    const vh = 1 / H, pts = C.embankmentCurve;
+    if (vh <= pts[pts.length - 1][1] + 1e-9) return Infinity;
+    if (vh >= pts[0][1]) return pts[0][0];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [h1, v1] = pts[i], [h2, v2] = pts[i + 1];
+      if (vh <= v1 && vh >= v2) return h1 + (h2 - h1) * (v1 - vh) / (v1 - v2);
+    }
+    return Infinity;
   }
   /* TDOT S-CZ-1 Table B: Kcz for the outside of curves; R rounded down to the next tabulated radius. */
   function kcz(V, R) {
@@ -200,5 +213,5 @@ FST.f = (function () {
 
   return { ssd, ssdDesign, kCrest, kSag, kComfort, kDesign, lengthRequired, vcurve, fFor, rmin, hcurve, hso, isd,
     taperTsts, bayTaper, laneDrop, storageUnsig, storageSig, decel, spread, gutterCapacity, pipeFull, pipeDepth, pipeSize,
-    speedBand, clearZone, kcz, runout, lon, ceilTo };
+    speedBand, clearZone, embankmentHeight, kcz, runout, lon, ceilTo };
 })();

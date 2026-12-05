@@ -21,12 +21,13 @@
         <p class="edition">Design values from the Transportation &amp; Street Technical Standards (TSTS) — 2025 edition</p>
       </div>
       <div class="head-actions">
-        <button type="button" class="btn ghost" id="disclaimer-open">Terms of use</button>
+        <button type="button" class="btn ghost small" id="theme-toggle" title="Switch between automatic, light and dark themes">Theme: auto</button>
+        <button type="button" class="btn ghost small" id="disclaimer-open">Terms of use</button>
       </div>
     </div>
   </header>
 
-  <div class="context">
+  <section class="context" aria-label="Street classification">
     <div class="wrap ctx-row">
       <div class="field ctx-field">
         <label for="ctx-class">Street classification</label>
@@ -39,7 +40,7 @@
       <p class="hint" id="ctx-help">Choosing a classification fills every tool with its TSTS defaults. Change any input to match your design.</p>
       <p class="sr-only" role="status" id="ctx-status"></p>
     </div>
-  </div>
+  </section>
 
   <nav class="tabs" aria-label="Tool categories">
     <div class="wrap"><div role="tablist" id="tabbar" aria-label="Tool categories"></div></div>

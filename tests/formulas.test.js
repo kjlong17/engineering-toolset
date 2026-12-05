@@ -47,6 +47,11 @@
   eq('Curve M', hc.M, 34.07, 0.01); eq('Curve LC', hc.LC, 517.64, 0.01);
   // Roadside
   eq('Clear zone 45-50 mph >6000 5:1–4:1 (upper)', f.clearZone(45, '>6000', 'f4').high, 28);
+  eq('Clear zone 60 mph 5:1–4:1 not tabulated (RDG Fig. 2-5 note 9)', f.clearZone(60, '>6000', 'f4').high, null);
+  eq('Clear zone 65 mph >6000 6:1 (upper)', f.clearZone(65, '>6000', 'f6').high, 34);
+  eq('Fig. 2-7: 2:1 fill considered from about 6.3 ft', f.embankmentHeight(2), 6.3, 0.2);
+  eq('Fig. 2-7: 3:1 is never in the zone', isFinite(f.embankmentHeight(3)) ? 0 : 1, 1);
+  eq('Fig. 2-7: 1.5:1 considered from about 3.4 ft', f.embankmentHeight(1.5), 3.4, 0.3);
   eq('Kcz 50 mph R=820', f.kcz(50, 820), 1.4);
   eq('Runout 45 mph ADT>10000', f.runout(45, 0).LR, 195);
   eq('LON LA=16 L2=6 LR=135', f.lon(16, 6, 135), 84.375, 0.01);

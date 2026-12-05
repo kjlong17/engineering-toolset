@@ -306,9 +306,10 @@ FST.criteria = {
   mutcdCondA: { 20: 225, 25: 325, 30: 460, 35: 565, 40: 670, 45: 775, 50: 885, 55: 990, 60: 1100, 65: 1200, 70: 1250 },
   laneDropBase: 750,
 
-  /* TDOT S-CZ-1 Table A clear zone (ft) [low, high] — verify against drawing graphic */
+  /* TDOT S-CZ-1 Table A clear zone (ft) [low, high], as reproduced in TDOT RDG Ch. 2 Figure 2-5 (Rev. 07/31/26), checked cell by cell.
+     5:1–4:1 foreslopes at 60 mph and above carry circled note 9 instead of a distance in both S-CZ-1 and Figure 2-5: null here. */
   clearZone: {
-    verify: true,
+    verify: false,
     speeds: ['40', '45-50', '55', '60', '65-70'],
     adt: ['<750', '750-1500', '1500-6000', '>6000'],
     // foreslope columns: 'f6' (6:1 or flatter), 'f4' (5:1 to 4:1); 3:1 is non-recoverable
@@ -316,8 +317,8 @@ FST.criteria = {
       '40':    { '<750': { f6: [7, 10], f4: [7, 10] },   '750-1500': { f6: [10, 12], f4: [12, 14] }, '1500-6000': { f6: [12, 14], f4: [14, 16] }, '>6000': { f6: [14, 16], f4: [16, 18] } },
       '45-50': { '<750': { f6: [10, 12], f4: [12, 14] }, '750-1500': { f6: [14, 16], f4: [16, 20] }, '1500-6000': { f6: [16, 18], f4: [20, 26] }, '>6000': { f6: [20, 22], f4: [24, 28] } },
       '55':    { '<750': { f6: [12, 14], f4: [14, 18] }, '750-1500': { f6: [16, 18], f4: [20, 24] }, '1500-6000': { f6: [20, 22], f4: [24, 30] }, '>6000': { f6: [22, 24], f4: [26, 32] } },
-      '60':    { '<750': { f6: [16, 18], f4: [20, 24] }, '750-1500': { f6: [20, 24], f4: [26, 32] }, '1500-6000': { f6: [26, 30], f4: [32, 40] }, '>6000': { f6: [30, 32], f4: [36, 44] } },
-      '65-70': { '<750': { f6: [18, 20], f4: [20, 26] }, '750-1500': { f6: [24, 26], f4: [28, 36] }, '1500-6000': { f6: [28, 32], f4: [34, 42] }, '>6000': { f6: [30, 34], f4: [38, 46] } }
+      '60':    { '<750': { f6: [16, 18], f4: null },     '750-1500': { f6: [20, 24], f4: null },     '1500-6000': { f6: [26, 30], f4: null },     '>6000': { f6: [30, 32], f4: null } },
+      '65-70': { '<750': { f6: [18, 20], f4: null },     '750-1500': { f6: [24, 26], f4: null },     '1500-6000': { f6: [28, 32], f4: null },     '>6000': { f6: [30, 34], f4: null } }
     },
     lowSpeedOffsetMin: 4, lowSpeedOffsetEnhanced: 6
   },
@@ -342,11 +343,13 @@ FST.criteria = {
       50: [230, 190, 160, 150], 45: [195, 160, 135, 125], 40: [160, 130, 110, 100], 35: [135, 110, 95, 85],
       30: [110, 90, 80, 70], 25: [85, 70, 60, 50], 20: [60, 50, 35, 25] }
   },
-  /* TDOT S-PL-1 Table A maximum clear zone used for LON (ADT > 6000, 5:1–4:1 slope) */
-  lonLcMax: { 20: 10, 25: 12, 30: 14, 35: 16, 40: 18, 45: 24, 50: 28, 55: 32, 60: 44, 65: 46, 70: 46 },
   lonMinSpeed: 30,
   barrierLowSpeedPosted: 35,             // TDOT RDG §2-302.05
-  criticalFillExemption: { length: 100, drop: 10 },
+  criticalFillExemption: { length: 100, drop: 10 },  // TDOT RDG §2-302.05
+  /* TDOT RDG Ch. 2 Figure 2-7, Comparative Barrier Consideration for Embankments: boundary of the
+     "barrier considered" zone as [fill height ft, slope V/H], read from the figure at 2-ft/0.01 resolution.
+     Flat at 3:1 (V/H 0.333) from about 17 ft up. Approximate: check borderline cases on the figure. */
+  embankmentCurve: [[3.0, 0.70], [4.2, 0.60], [6.2, 0.505], [8.2, 0.423], [10.9, 0.368], [13.5, 0.341], [17.3, 0.334]],
 
   /* HEC-22 */
   hec22: { ku: 0.56, nPavement: 0.016 }
@@ -371,7 +374,9 @@ FST.cites = {
   hsamTurn: ['hsam', 'Turning Lanes'], hsam311: ['hsam', 'Table 3-11'], hsam312: ['hsam', 'Table 3-12'],
   hsamTaper: ['hsam', 'Fig. 3-21'], hsamDrop: ['hsam', 'Fig. 3-22'],
   mutcdDrop: ['mutcd', 'Table 2C-3'],
-  rdg302: ['tdotRdg', '§2-302'], rdg30205: ['tdotRdg', '§2-302.05'],
+  rdg302: ['tdotRdg', '§2-302'], rdg30202: ['tdotRdg', '§2-302.02, Fig. 2-7'], rdg30203: ['tdotRdg', '§2-302.03'],
+  rdg30205: ['tdotRdg', '§2-302.05'], rdg30206: ['tdotRdg', '§2-302.06'], rdg30207: ['tdotRdg', '§2-302.07, §2-303'],
+  rdg20003: ['tdotRdg', '§2-200.03'], rdg20004: ['tdotRdg', '§2-200.04, Fig. 2-5'],
   scz1: ['scz1', 'Tables A–B'], spl1: ['spl1', 'Tables A–B'],
   hec22: ['hec22', 'Gutter flow (uniform section)'], hec22m: ['hec22', 'Manning equation']
 };

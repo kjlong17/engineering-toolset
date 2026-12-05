@@ -19,7 +19,7 @@ An engineering reference for street design. For the inputs you enter, each tool 
 | Intersections | Intersection and access spacing | TSTS Table 2.3(2), §2.3.13, §2.3.15, §2.3.16, §2.3.23 |
 | Cross section & access | Typical section widths, cul-de-sac, clearances | TSTS Typical Sections TS-1 to TS-7, Table 2.3(1), §2.3.7, §2.3.21 |
 | Cross section & access | Driveway dimensions and number allowed | TSTS §2.3.23, Tables 2.3(8), 2.3(9) |
-| Roadside safety | Clear zone, shielding need and length of need | TSTS §2.3.18–2.3.19, Ch. 7 §7.8; TDOT S-CZ-1, S-PL-1, RDG §2-302 |
+| Roadside safety | Clear zone, shielding need and length of need | TSTS §2.3.18–2.3.19, Ch. 7 §7.8; TDOT S-CZ-1, S-PL-1, RDG §2-200.04 (Fig. 2-5), §2-302 (Fig. 2-7) |
 | Drainage | Design storm, allowable spread and gutter capacity | TSTS Table 3.1, §3.2.1(2), §3.2.2; FHWA HEC-22 |
 | Drainage | Storm sewer pipe size | TSTS §3.2.1(3), Ch. 7 §7.3; Manning |
 
@@ -42,6 +42,6 @@ Open `tests/formulas.test.html` through the same server. It checks the formulas 
 
 ## Before public release
 
-- Verify the TDOT values transcribed from drawing sheets: S-CZ-1 Tables A and B and the low-speed urban offsets, and the S-PL-1 runout lengths for 20, 25 and 35 mph. These are listed on the About tab.
+- Verify the TDOT values transcribed from drawing sheets and not reproduced in RDG Ch. 2: S-CZ-1 Table B (Kcz) and the low-speed urban offsets, and the S-PL-1 runout lengths (especially 20, 25 and 35 mph). S-CZ-1 Table A has been checked against RDG Figure 2-5. These are listed on the About tab.
 - Legal review of the terms-of-use text.
-- Accessibility check (axe or similar, plus keyboard and screen reader pass).
+- Screen reader pass with NVDA/VoiceOver (automated axe checks and a keyboard pass were done for v0.3).

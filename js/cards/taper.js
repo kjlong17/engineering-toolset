@@ -11,7 +11,8 @@ FST.card({
       u.segmented({ label: 'Taper type', value: s.mode, onChange: (v) => set('mode', v, { rebuild: true }), options: [
         { value: 'transition', label: 'Lane transition / shift' }, { value: 'bay', label: 'Turn-lane bay' }, { value: 'drop', label: 'Lane drop after intersection' }] }),
       u.range({ label: s.mode === 'bay' ? 'Turn lane width (W)' : 'Lateral offset (W)', min: 1, max: 24, step: 0.5, value: s.W, unit: 'ft', onChange: (v) => set('W', v) }),
-      u.range({ label: 'Design speed (S)', min: 20, max: 70, step: 5, value: s.V, unit: 'mph', onChange: (v) => set('V', v) })
+      u.range({ label: s.mode === 'drop' ? 'Speed (S)' : 'Design speed (S)', min: 20, max: 70, step: 5, value: s.V, unit: 'mph', onChange: (v) => set('V', v),
+        hint: s.mode === 'drop' ? 'For a lane drop, TDOT RDG §2-601 uses the posted or 85th-percentile speed to find d (RDG Table 2-4), not the design speed.' : null })
     ];
   },
   evaluate(c, s) {

@@ -25,7 +25,8 @@ FST.about = function () {
     el('section', null,
       el('h3', null, 'Data status'),
       el('ul', null,
-        el('li', null, el('span', { class: 'flag' }, 'Verify before public release: '), 'TDOT S-CZ-1 clear zone (Table A) and curve factors (Table B); S-PL-1 runout lengths for 20, 25 and 35 mph; S-CZ-1 low-speed urban offsets (4 ft / 6 ft). These were transcribed from drawing text and must be checked against the drawing sheets.'),
+        el('li', null, 'Checked against TDOT RDG Ch. 2 (Rev. 07/31/26): clear zone Table A, cell by cell, against Figure 2-5. The 5:1–4:1 foreslope cells at 60 mph and above carry note 9 rather than a distance, and are no longer given. Barrier warrants and exceptions against §2-302.02 to §2-302.05; the embankment check follows Figure 2-7. Lane-drop d values against Table 2-4.'),
+        el('li', null, el('span', { class: 'flag' }, 'Verify before public release: '), 'TDOT S-CZ-1 curve factors Kcz (Table B), S-PL-1 runout lengths (Table B, in particular 20, 25 and 35 mph) and the S-CZ-1 low-speed urban offsets (4 ft / 6 ft). These are not in RDG Ch. 2 and were transcribed from drawing text; check them against the drawing sheets. The Figure 2-7 boundary is read from the figure and is approximate near the line.'),
         el('li', null, 'Turn-lane volume warrant charts (TDOT HSAM Figures 3-15 to 3-19) are referenced, not computed.'),
         el('li', null, 'TSTS Figures 2.3(1), 2.3(3), 2.3(4) and 2.3(5) are reserved in the 2025 edition.'))),
     el('section', null,
@@ -34,6 +35,7 @@ FST.about = function () {
     el('section', null,
       el('h3', null, 'Changelog'),
       el('ul', null,
+        el('li', null, 'Draft v0.3 — data checked against TDOT RDG Ch. 2 (Rev. 07/31/26): untabulated 60+ mph clear zones removed, embankment warrant follows Figure 2-7, RDG section citations corrected. Per-card Reset and Copy values, jump links, theme switch, compact phone layout and screen-reader updates.'),
         el('li', null, 'Draft v0.2 — reworked as an engineering reference: each card gives design values for its inputs; pass/fail checks and review comments removed.'),
         el('li', null, 'Draft v0.1 — first build: 12 cards for street geometry, roadside safety and drainage (TSTS 2025).'))));
 };
